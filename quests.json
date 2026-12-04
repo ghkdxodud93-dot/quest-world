@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T12:25:44Z",
+ "v": "2026-12-04T12:43:33Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -117,11 +117,17 @@
     },
     {
      "title": "캐릭터 시트 확인",
-     "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기"
+     "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기",
+     "links": [
+      {
+       "label": "캐릭터 시트 v2",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_120236_468a5544-6e42-4e14-a9df-90109ac9f9b7.png"
+      }
+     ]
     }
    ],
    "report": "ONDAB 캐릭터 시트 v2가 나와 plnt의 확정을 기다리는 중. 브리핑을 새로 썼다.",
-   "reportAt": "2026-12-04T12:25:44Z",
+   "reportAt": "2026-12-04T12:43:33Z",
    "checkedAt": "2026-12-04T07:34:00.126Z",
    "gameEvents": [
     {
