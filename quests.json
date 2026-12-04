@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T14:23:50Z",
+ "v": "2026-12-04T14:24:48Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -208,7 +208,7 @@
    "town": "비트 시티",
    "npc": "DJ 스타",
    "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.",
-   "current": 3,
+   "current": 4,
    "chapters": [
     {
      "title": "최종 데이터 전달",
@@ -239,8 +239,8 @@
      ]
     }
    ],
-   "report": "셀피 영상 안1이 완성돼 plnt의 확인을 기다리는 중.",
-   "reportAt": "2026-12-04T14:20:18Z",
+   "report": "작업 중: 셀피 영상 수정(AI티 줄이기)",
+   "reportAt": "2026-12-04T14:24:48Z",
    "checkedAt": "2026-12-04T13:18:17.300Z",
    "gameEvents": [
     {
@@ -268,14 +268,14 @@
      "title": "캐릭터 시트 확인"
     }
    ],
-   "status": "waiting",
+   "status": "working",
    "threads": [
     {
      "name": "ONDAB",
-     "status": "waiting",
-     "summary": "셀피 영상 안1이 완성돼 확인을 기다리는 중.",
+     "status": "working",
+     "summary": "셀피 영상을 AI티 덜 나게 수정 중.",
      "activity": "draw",
-     "updatedAt": "2026-12-04T14:20:18Z"
+     "updatedAt": "2026-12-04T14:24:48Z"
     },
     {
      "name": "퀘스트",
