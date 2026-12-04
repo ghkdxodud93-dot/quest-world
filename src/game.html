@@ -283,7 +283,10 @@ var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function sw(){return S.kind==="world"?W:IW}
 function sh(){return S.kind==="world"?H:IH}
 function tile(x,y){return S.kind==="world"?map[y][x]:imap[y][x]}
-function npcHere(x,y){return S.kind==="in"&&x===4&&y===2?S.town:null}
+/* Inside each building stand the people doing the work (one per thread); the coordinator waits outside in the square. */
+var INSPOTS=[[4,2],[2,2],[6,2],[1,4],[7,4],[2,5]];
+function roomNpcs(t){var q=t&&bySlot[t.slot];return q?q.threads.slice(0,INSPOTS.length).map(function(th,i){return{town:t,thread:th,x:INSPOTS[i][0],y:INSPOTS[i][1],look:TLOOKS[(q.slot+i)%TLOOKS.length]}}):[]}
+function npcHere(x,y){if(S.kind!=="in")return null;var a=roomNpcs(S.town);for(var i=0;i<a.length;i++)if(a[i].x===x&&a[i].y===y)return a[i];return null}
 function walkable(x,y){
   if(x<0||y<0||x>=sw()||y>=sh())return false;var t=tile(x,y);
   if(S.kind==="world")return(t===0||t===1||t===6)&&!worldNpcs[x+","+y];
@@ -611,8 +614,10 @@ function frame(time){
     for(i=0;i<TOWNS.length;i++){
       t=TOWNS[i];q=bySlot[t.slot];if(!q)continue;
       bo=reduce?0:Math.round(Math.sin(time/250+i)*2);
-      if(working(q))tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
-      if(unread(q,""))tag("u"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+(working(q)?48:35),"답장!");
+      var inNew=0,inBusy=false;q.threads.forEach(function(th){inNew+=unread(q,th.name);if(th.status==="working")inBusy=true});
+      if(inNew)tag("u"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35,"안에 답장!");
+      else if(inBusy)tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);
+      else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
     }
     var here=townAt(P.tx,P.ty);
     if(here&&here.theme==="rain"&&!reduce){
@@ -622,14 +627,20 @@ function frame(time){
   }else{
     camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
     drawRoom(t,camX,camY);
-    var nd=(Math.abs(P.tx-4)+Math.abs(P.ty-2)===1)?(P.tx<4?"left":P.tx>4?"right":"down"):"down";
-    var cq=bySlot[t.slot],cbusy=working(cq);
-    drawChar(4*T-camX,2*T-camY-3+(cbusy&&!reduce&&((time/300)|0)%2?1:0),cbusy?"down":nd,0,LOOK[t.theme]);
-    if(cbusy)drawWork(4*T-camX,2*T-camY-3,actOf(cq.activity,cq.name+" "+cq.report,t.theme),time,3);
-    drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
-    q=bySlot[t.slot];
-    if(q&&!dlgOpen&&unread(q,""))tag("inr",4*T-camX+8,2*T-camY-(working(q)?33:30),"답장!");
-    if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);if(working(q))tag("in",4*T-camX+8,2*T-camY-20);else marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
+    var rn=roomNpcs(t),ri,drewMe=false;
+    function drawMe(){drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);drewMe=true}
+    rn.sort(function(a2,b2){return a2.y-b2.y});
+    for(ri=0;ri<rn.length;ri++){
+      var r=rn[ri],rb=r.thread.status==="working",rx=r.x*T-camX,ry=r.y*T-camY;
+      if(!drewMe&&P.ty<r.y)drawMe();
+      var rd=(Math.abs(P.tx-r.x)+Math.abs(P.ty-r.y)===1)?(P.tx<r.x?"left":P.tx>r.x?"right":P.ty<r.y?"up":"down"):"down";
+      drawChar(rx,ry-3+(rb&&!reduce&&((time/300+r.x)|0)%2?1:0),rb?"down":rd,0,r.look);
+      var rq=bySlot[t.slot],rnew=rq?unread(rq,r.thread.name):0;
+      if(rb){drawWork(rx,ry-3,actOf(r.thread.activity,r.thread.name+" "+r.thread.summary,t.theme),time,r.x*7+r.y);if(!dlgOpen)tag("in"+ri,rx+8,ry-18)}
+      else if(rnew){if(!dlgOpen)tag("inr"+ri,rx+8,ry-16,"답장!")}
+      else if(r.thread.status==="waiting"){var rw=reduce?0:Math.round(Math.sin(time/250+r.x)*1.5),wx2=rx+4,wy2=ry-15+rw;R(wx2-1,wy2-1,10,9,"#2a2440");R(wx2,wy2,8,7,"#ffcf3f");R(wx2+3,wy2+1,2,3,"#2a2440");R(wx2+3,wy2+5,2,1,"#2a2440")}
+    }
+    if(!drewMe)drawMe();
   }
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
@@ -673,7 +684,7 @@ function showPlace(t,inside){
 function checkPlace(){var t=townAt(P.tx,P.ty);if(t!==lastPlace){lastPlace=t;if(t)showPlace(t,false)}}
 function travel(slot){
   var t=TOWNS[slot];if(!t||trans)return;
-  closeDlg();closeMenu();go(function(){enter(t,3)});
+  closeDlg();closeMenu();go(function(){S={kind:"world",town:null};place(t.cx+1,t.cy+1,"up");lastPlace=t;showPlace(t,false)});
 }
 
 /* ---------- input: everything works from the keyboard ---------- */
@@ -794,8 +805,9 @@ function btn(text,fn){var b=document.createElement("button");b.type="button";b.t
 function closeDlg(){dlg.hidden=true;dlgOpen=false;clearInterval(typer);typing=false}
 function talk(){
   var k,d;
-  for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showQuest(n,false);return}}
-  if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showThread(w);return}}
+  for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showThread(n);return}}
+  if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showQuest(w.town,false);return}}
+  if(S.kind==="in"&&!roomNpcs(S.town).length){sfx.talk();notice("여기엔 아직 아무도 없어. 프로젝트에 스레드가 생기면 담당자가 이 방에 들어와. 코디네이터는 밖 광장에 있어.")}
 }
 function openLink(url){var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
 function linkBtns(links){links.forEach(function(l){btn("열기: "+l.label,function(){openMon(l.url,l.label,kindOf(l.url),l.url)})})}
@@ -1200,7 +1212,8 @@ function take(snap){
   }
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
   worldNpcs={};
-  arr.forEach(function(q){var t=TOWNS[q.slot];if(!t)return;q.threads.forEach(function(th,i){var o=SPOTS[i];worldNpcs[(t.cx+o[0])+","+(t.cy+o[1])]={town:t,thread:th,look:TLOOKS[(q.slot+i)%TLOOKS.length]}})});
+  arr.forEach(function(q){var t=TOWNS[q.slot];if(!t)return;
+    worldNpcs[(t.cx+1)+","+t.cy]={town:t,coord:true,look:LOOK[t.theme]||TLOOKS[q.slot%TLOOKS.length],thread:{name:"",npc:q.npc,status:q.status==="working"?"working":q.current<q.chapters.length?"waiting":"idle",summary:q.report,activity:q.activity,links:[]}}});
   var here=worldNpcs[P.tx+","+P.ty];if(S.kind==="world"&&here)place(here.town.cx,here.town.cy+2,"down");
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
   renderLog();applyHash();
