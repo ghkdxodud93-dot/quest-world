@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:43:05Z",
+ "v": "2026-12-04T13:43:36Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -334,12 +334,7 @@
      "activity": "draw",
      "summary": "옷 스티커 제작과 옷장 앱, 매일 아침 남·여 OOTD 카드(치비 포함)를 맡음. 새 옷 등록 요청을 기다림.",
      "updatedAt": "2026-12-04T13:37:40Z",
-     "links": [
-      {
-       "label": "옷장 페이지",
-       "url": "https://claude.ai/artifact/QqLaChmFzJMkhNjn3Kfa4Y"
-      }
-     ]
+     "links": []
     },
     {
      "name": "브랜딩",
