@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T14:01:04Z",
+ "v": "2026-12-04T14:07:59Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -70,10 +70,20 @@
        "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
       }
      ]
+    },
+    {
+     "title": "주유소 앞 컷 확인",
+     "todo": "게임에서 미안 감독에게 말로 답하기: 주유소 앞 지나가는 컷이 괜찮은지(콜라 주유소 컷 앞에 넣음)",
+     "links": [
+      {
+       "label": "주유소 앞 컷",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"
+      }
+     ]
     }
    ],
-   "report": "작업 중: 주유소 앞 지나가는 컷(후보 B) 영상 생성 중",
-   "reportAt": "2026-12-04T14:01:04Z",
+   "report": "주유소 앞 지나가는 컷을 만들었어요. 확인해 주면 콜라 컷 앞에 넣고 합본 v27을 만들어요.",
+   "reportAt": "2026-12-04T14:07:59Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -120,19 +130,19 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "working",
+   "status": "waiting",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "working",
+     "status": "waiting",
      "activity": "render",
-     "summary": "사용자가 후보 B(주유소 앞 지나가기)를 승인해서 Kling 1080p 4초로 생성 중. 나오면 보여 주고 이미 있는 주유소 컷 앞에 넣는다.",
-     "updatedAt": "2026-12-04T14:01:04Z",
+     "summary": "후보 B로 주유소 앞 지나가는 컷(Kling 1080p 4초)을 만들었다. 사용자가 확인하면 콜라 주유소 컷 앞에 넣고 합본 v27. 17초 자리는 앞뒤 컷을 늘려 메우자고 제안.",
+     "updatedAt": "2026-12-04T14:07:59Z",
      "links": [
       {
-       "label": "후보 B 주유소",
-       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
+       "label": "주유소 앞 컷",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"
       }
      ]
     }
