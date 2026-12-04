@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T07:14:31.165Z",
+ "v": "2026-12-04T07:14:36.647Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -7,7 +7,7 @@
    "town": "쏘리 스튜디오 마을",
    "npc": "미안 감독",
    "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.",
-   "current": 0,
+   "current": 1,
    "chapters": [
     {
      "title": "합본 v24 확인",
@@ -24,7 +24,16 @@
    ],
    "report": "합본 v24까지 편집 진행, 새 시나리오와 사용자 확인 대기.",
    "reportAt": "2026-12-04T06:54:45Z",
-   "gameEventsSeenAt": "2026-12-04T06:54:45Z"
+   "gameEventsSeenAt": "2026-12-04T06:54:45Z",
+   "checkedAt": "2026-12-04T07:14:35.812Z",
+   "gameEvents": [
+    {
+     "at": "2026-12-04T07:14:35.812Z",
+     "type": "done",
+     "chapter": 1,
+     "title": "합본 v24 확인"
+    }
+   ]
   },
   "xiayu-mv": {
    "slot": 1,
