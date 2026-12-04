@@ -29,6 +29,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
 #place[hidden]{display:none}
 #tags{position:absolute;left:0;top:0;pointer-events:none}
+#mini{position:absolute;left:8px;top:8px;width:132px;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--ink);outline:2px solid var(--paper);outline-offset:-4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none;z-index:2;opacity:.95}
+#mini[hidden]{display:none}
+@media (max-width:700px){#mini{width:96px}}
 .tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink-2);color:#fff;border:2px solid var(--ink);padding:0 .4em;font-size:.75em;line-height:1.4;white-space:nowrap;min-width:5.4em;text-align:left}
 #hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
 #hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
@@ -39,6 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <main id="stage">
   <canvas id="cv" aria-label="게임 화면"></canvas>
   <div id="tags" aria-hidden="true"></div>
+  <canvas id="mini" aria-hidden="true" hidden></canvas>
   <div id="place" class="box" hidden></div>
   <div id="hud">
     <span id="count"></span>
@@ -536,32 +540,47 @@ function marker(mx,my,done){
   else{R(mx+3,my+2,2,4,"#2a2440");R(mx+3,my+7,2,2,"#2a2440")}
 }
 
-/* Minimap in the top-left corner: one dot per tile, towns in their own colour, a mark where it is my turn or a reply waits, and me blinking. */
-var miniCv=document.createElement("canvas"),miniSig="";
+/* Minimap in the top-left corner. It is its own small canvas (3 dots per tile, shown small) so buildings, doors, signs and every character can be told apart. */
+var miniEl=document.getElementById("mini"),miniG=miniEl.getContext("2d"),miniBase=document.createElement("canvas"),miniSig="",miniAt=0,MK=3;
+function miniOn(){return S.kind==="world"&&!dlgOpen&&!menuOpen&&!trans&&mode===null}
 function drawMini(time){
-  var sig=townSig+"|"+W+"x"+H;
+  var on=miniOn();if(miniEl.hidden===on)miniEl.hidden=!on;
+  var pl=on?(miniEl.offsetWidth+14)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
+  if(!on||time-miniAt<180)return;miniAt=time;
+  var sig=townSig+"|"+W+"x"+H,x,y;
   if(sig!==miniSig){
-    miniSig=sig;miniCv.width=W;miniCv.height=H;var g=miniCv.getContext("2d");
-    for(var y=0;y<H;y++)for(var x=0;x<W;x++){var m=map[y][x];g.fillStyle=m===1||m===6?"#f2c9a0":m===2?"#2f8a45":m===4?"#5f3b20":"#63b455";g.fillRect(x,y,1,1)}
-    TOWNS.forEach(function(t){g.fillStyle=t.color||"#ffffff";g.fillRect(t.cx-2,t.cy-4,5,3)});
+    miniSig=sig;miniBase.width=miniEl.width=W*MK;miniBase.height=miniEl.height=H*MK;var g=miniBase.getContext("2d");
+    for(y=0;y<H;y++)for(x=0;x<W;x++){
+      var m=map[y][x];g.fillStyle=m===1?"#f2c9a0":m===2?"#63b455":"#7cc46a";g.fillRect(x*MK,y*MK,MK,MK);
+      if(m===2){g.fillStyle="#2f8a45";g.fillRect(x*MK,y*MK,MK-1,MK-1)}
+      else if(m===5){g.fillStyle="#5f3b20";g.fillRect(x*MK+1,y*MK,1,MK)}
+    }
+    TOWNS.forEach(function(t){
+      var bx=(t.cx-2)*MK,by=(t.cy-4)*MK;
+      g.fillStyle="#0f1020";g.fillRect(bx-1,by-1,5*MK+2,4*MK+2);
+      g.fillStyle=t.color||"#e8604f";g.fillRect(bx,by,5*MK,2*MK);
+      g.fillStyle="#f6ecd2";g.fillRect(bx,by+2*MK,5*MK,2*MK);
+      g.fillStyle="#9bd9ff";g.fillRect(bx+2,by+2*MK+1,2,2);g.fillRect(bx+5*MK-4,by+2*MK+1,2,2);
+      g.fillStyle="#5f3b20";g.fillRect(t.cx*MK,by+2*MK+1,MK,2*MK-1);
+    });
   }
-  var ox=3,oy=3;
-  R(ox-2,oy-2,W+4,H+4,"#0f1020");R(ox-1,oy-1,W+2,H+2,"#f6ecd2");
-  ctx.drawImage(miniCv,ox,oy);
-  var blink=reduce||((time/350)|0)%2===0;
+  var g2=miniG,blink=reduce||((time/360)|0)%2===0;
+  g2.drawImage(miniBase,0,0);
+  function dot(tx,ty,c,big){var s2=big?MK+2:MK;g2.fillStyle="#0f1020";g2.fillRect(tx*MK-(big?1:0)-1,ty*MK-(big?1:0)-1,s2+2,s2+2);g2.fillStyle=c;g2.fillRect(tx*MK-(big?1:0),ty*MK-(big?1:0),s2,s2)}
   TOWNS.forEach(function(t){
     var q=bySlot[t.slot];if(!q)return;
-    var nu=unread(q,"");q.threads.forEach(function(th){nu+=unread(q,th.name)});
-    if(nu){if(blink)R(ox+t.cx-1,oy+t.cy-6,3,2,"#e8604f")}
-    else if(q.current<q.chapters.length)R(ox+t.cx-1,oy+t.cy-6,3,2,"#ffcf3f");
-    else if(working(q)&&blink)R(ox+t.cx-1,oy+t.cy-6,3,2,"#9bd9ff");
+    /* the coordinator, shown on the roof: red = a reply waits, yellow = my turn, blue = working, grey = nothing */
+    var c=unread(q,"")?(blink?"#e8604f":"#ffffff"):q.current<q.chapters.length?"#ffcf3f":working(q)?(blink?"#9bd9ff":"#3f74c9"):"#8fa3b0";
+    dot(t.cx,t.cy-5,c,true);
   });
-  R(ox+P.tx-1,oy+P.ty-1,3,3,"#0f1020");R(ox+P.tx,oy+P.ty,1,1,blink?"#ffffff":"#e8604f");
+  for(var k in worldNpcs){var w=worldNpcs[k],xy=k.split(","),wq=bySlot[w.town.slot],st=w.thread.status;
+    dot(Number(xy[0]),Number(xy[1]),wq&&unread(wq,w.thread.name)?(blink?"#e8604f":"#ffffff"):st==="working"?(blink?"#9bd9ff":"#3f74c9"):st==="waiting"?"#ffcf3f":"#ffffff",false)}
+  g2.fillStyle="#0f1020";g2.fillRect(P.tx*MK-2,P.ty*MK-2,MK+4,MK+4);g2.fillStyle=blink?"#ff9bc0":"#7a4df0";g2.fillRect(P.tx*MK-1,P.ty*MK-1,MK+2,MK+2);
 }
 function frame(time){
   update(time);
   tagSeen={};loadText="로딩중"+"...".slice(0,reduce?3:1+((time/450)|0)%3);
-  if(mode==="map"){endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
+  if(mode==="map"){miniEl.hidden=true;endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
   var camX,camY,x,y,i,t,q,bo;
   R(0,0,VW,VH,"#0f1020");
   if(S.kind==="world"){
@@ -600,7 +619,6 @@ function frame(time){
       ctx.fillStyle="#9bd9ff";
       for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
     }
-    if(!dlgOpen&&!menuOpen&&VW>=W*2+20&&VH>=H+40)drawMini(time);
   }else{
     camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
     drawRoom(t,camX,camY);
@@ -615,7 +633,7 @@ function frame(time){
   }
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
-  var pl=S.kind==="world"&&VW>=W*2+20&&VH>=H+40?((W+9)*SC)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
+  drawMini(time);
   endTags();quantize();
   requestAnimationFrame(frame);
 }

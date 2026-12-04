@@ -34,6 +34,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
 #place[hidden]{display:none}
 #tags{position:absolute;left:0;top:0;pointer-events:none}
+#mini{position:absolute;left:8px;top:8px;width:132px;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--ink);outline:2px solid var(--paper);outline-offset:-4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none;z-index:2;opacity:.95}
+#mini[hidden]{display:none}
+@media (max-width:700px){#mini{width:96px}}
 .tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink-2);color:#fff;border:2px solid var(--ink);padding:0 .4em;font-size:.75em;line-height:1.4;white-space:nowrap;min-width:5.4em;text-align:left}
 #hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
 #hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
@@ -44,6 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <main id="stage">
   <canvas id="cv" aria-label="게임 화면"></canvas>
   <div id="tags" aria-hidden="true"></div>
+  <canvas id="mini" aria-hidden="true" hidden></canvas>
   <div id="place" class="box" hidden></div>
   <div id="hud">
     <span id="count"></span>
@@ -212,7 +216,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 window.PLNT_OFFLINE=true;
 (function(){
   var REPO="ghkdxodud93-dot/quest-world",API="https://api.github.com/repos/"+REPO,FILE=API+"/contents/quests.json",KEY="plnt-quest-gh1",TKEY="plnt-quest-gh-token";
-  var SEED={"v": "2026-12-04T13:36:56.431Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}, {"title": "48번 컷 그림 결정", "todo": "게임에서 미안 감독에게 말로 답하기: 48번 시작 그림 v3로 영상(15크레딧) 만들지, 다시 뽑을지", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "v1 대 v3 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"}]}], "report": "합본 v26(0:00~1:15)까지 진행. 17초 자리 48번 컷 시작 그림 v3를 만들었고 영상 생성 여부 답을 기다리는 중.", "reportAt": "2026-12-04T13:11:28Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T10:16:38.231Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}], "status": "waiting", "threads": [{"name": "sorry", "npc": "미안 감독", "status": "waiting", "activity": "render", "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.", "updatedAt": "2026-12-04T13:11:28Z", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "합본 v26 미리보기", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v26-preview-720p.mp4"}]}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 1, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T13:18:26.547Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T13:18:26.547Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 2, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 확인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기", "links": [{"label": "캐릭터 시트 v2", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_120236_468a5544-6e42-4e14-a9df-90109ac9f9b7.png"}]}, {"title": "셀피 영상 크레딧 승인", "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"}], "report": "셀피 영상 생성 견적이 나와 plnt의 승인을 기다리는 중.", "reportAt": "2026-12-04T13:19:29Z", "checkedAt": "2026-12-04T13:18:17.300Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T13:18:17.300Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 확인"}], "status": "waiting", "threads": [{"name": "ONDAB", "status": "waiting", "summary": "캐릭터 시트 v2가 확정됐고(얼굴·전신 시트를 따로 사용), 셀피 영상 생성 견적에 대한 승인을 기다리는 중.", "activity": "draw", "updatedAt": "2026-12-04T13:19:29Z"}, {"name": "퀘스트", "status": "idle", "summary": "게임 연동과 게임 창구, 브리핑을 맡고 있다. 지금은 쉬는 중.", "activity": "laptop", "updatedAt": "2026-12-04T12:25:44Z"}], "gameEventsSeenAt": "2026-12-04T13:18:17.300Z"}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}, "ms-contents": {"slot": 4, "name": "MS콘텐츠", "town": "영상 공방 마을", "npc": "편집 요정", "theme": "film", "intro": "쇼츠를 척척 만드는 공방이야. 확인할 게 생기면 알려 줄게.", "current": 1, "chapters": [{"title": "내레이션 교체 허락", "todo": "프로젝트 대화에서 승인하기: 내레이션을 입힌 시즌3 스페셜 영상 5편(02~06)을 같은 파일명으로 교체해도 되는지 (확인용 압축본은 내레이션 스레드에 있음)"}], "status": "waiting", "report": "숏폼 시즌3 제작은 마쳤고, 내레이션 영상 5편 교체 허락을 기다리는 중. SNS 스레드는 검토 대기.", "reportAt": "2026-12-04T13:35:08Z", "threads": [{"name": "내레이션", "npc": "목소리 담당", "status": "waiting", "activity": "music", "summary": "7번 목소리로 스페셜 영상 5편에 중국어 내레이션을 입혀 렌더링함. 시즌3 폴더 교체 허락 대기.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "SNS", "npc": "게시 담당", "status": "idle", "activity": "write", "summary": "더우인·샤오홍슈·视频号 게시와 주간 게시표 관리. 검토 대기 상태.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "숏폼", "npc": "편집 담당", "status": "idle", "activity": "edit", "summary": "시즌3 쇼츠 제작 마침. 시즌4는 시작 신호를 기다림.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "캠프", "npc": "캠프 담당", "status": "idle", "activity": "render", "summary": "겨울캠프 홍보영상 제작을 마침.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}], "checkedAt": "2026-12-04T13:36:55.259Z", "gameEvents": [{"at": "2026-12-04T13:36:55.259Z", "type": "done", "chapter": 1, "title": "내레이션 교체 허락"}]}}},st=null,subs=[],busy=false,token="";
+  var SEED={"v": "2026-12-04T13:37:40Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}, {"title": "48번 컷 그림 결정", "todo": "게임에서 미안 감독에게 말로 답하기: 48번 시작 그림 v3로 영상(15크레딧) 만들지, 다시 뽑을지", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "v1 대 v3 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"}]}], "report": "합본 v26(0:00~1:15)까지 진행. 17초 자리 48번 컷 시작 그림 v3를 만들었고 영상 생성 여부 답을 기다리는 중.", "reportAt": "2026-12-04T13:11:28Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T10:16:38.231Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}], "status": "waiting", "threads": [{"name": "sorry", "npc": "미안 감독", "status": "waiting", "activity": "render", "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.", "updatedAt": "2026-12-04T13:11:28Z", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "합본 v26 미리보기", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v26-preview-720p.mp4"}]}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 1, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T13:18:26.547Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T13:18:26.547Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 2, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 확인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기", "links": [{"label": "캐릭터 시트 v2", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_120236_468a5544-6e42-4e14-a9df-90109ac9f9b7.png"}]}, {"title": "셀피 영상 크레딧 승인", "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"}], "report": "셀피 영상 생성 견적이 나와 plnt의 승인을 기다리는 중.", "reportAt": "2026-12-04T13:19:29Z", "checkedAt": "2026-12-04T13:18:17.300Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T13:18:17.300Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 확인"}], "status": "waiting", "threads": [{"name": "ONDAB", "status": "waiting", "summary": "캐릭터 시트 v2가 확정됐고(얼굴·전신 시트를 따로 사용), 셀피 영상 생성 견적에 대한 승인을 기다리는 중.", "activity": "draw", "updatedAt": "2026-12-04T13:19:29Z"}, {"name": "퀘스트", "status": "idle", "summary": "게임 연동과 게임 창구, 브리핑을 맡고 있다. 지금은 쉬는 중.", "activity": "laptop", "updatedAt": "2026-12-04T12:25:44Z"}], "gameEventsSeenAt": "2026-12-04T13:18:17.300Z"}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}, "ms-contents": {"slot": 4, "name": "MS콘텐츠", "town": "영상 공방 마을", "npc": "편집 요정", "theme": "film", "intro": "쇼츠를 척척 만드는 공방이야. 확인할 게 생기면 알려 줄게.", "current": 1, "chapters": [{"title": "내레이션 교체 허락", "todo": "프로젝트 대화에서 승인하기: 내레이션을 입힌 시즌3 스페셜 영상 5편(02~06)을 같은 파일명으로 교체해도 되는지 (확인용 압축본은 내레이션 스레드에 있음)"}], "status": "waiting", "report": "숏폼 시즌3 제작은 마쳤고, 내레이션 영상 5편 교체 허락을 기다리는 중. SNS 스레드는 검토 대기.", "reportAt": "2026-12-04T13:35:08Z", "threads": [{"name": "내레이션", "npc": "목소리 담당", "status": "waiting", "activity": "music", "summary": "7번 목소리로 스페셜 영상 5편에 중국어 내레이션을 입혀 렌더링함. 시즌3 폴더 교체 허락 대기.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "SNS", "npc": "게시 담당", "status": "idle", "activity": "write", "summary": "더우인·샤오홍슈·视频号 게시와 주간 게시표 관리. 검토 대기 상태.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "숏폼", "npc": "편집 담당", "status": "idle", "activity": "edit", "summary": "시즌3 쇼츠 제작 마침. 시즌4는 시작 신호를 기다림.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "캠프", "npc": "캠프 담당", "status": "idle", "activity": "render", "summary": "겨울캠프 홍보영상 제작을 마침.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}], "checkedAt": "2026-12-04T13:36:55.259Z", "gameEvents": [{"at": "2026-12-04T13:36:55.259Z", "type": "done", "chapter": 1, "title": "내레이션 교체 허락"}]}, "ootd": {"slot": 5, "name": "OOTD", "town": "옷장 마을", "npc": "코디 요정", "theme": "forest", "intro": "옷장과 매일 코디를 돌보는 마을이야. 확인할 게 생기면 알려 줄게.", "current": 0, "chapters": [], "status": "idle", "report": "옷장 v2(캐릭터에 드래그로 옷 입히기)와 매일 아침 남·여 OOTD 카드를 운영 중. 지금 사용자가 할 일은 없음.", "reportAt": "2026-12-04T13:37:40Z", "threads": [{"name": "옷장", "npc": "옷장 담당", "status": "idle", "activity": "draw", "summary": "옷 스티커 제작과 옷장 앱, 매일 아침 남·여 OOTD 카드(치비 포함)를 맡음. 새 옷 등록 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": [{"label": "옷장 페이지", "url": "https://claude.ai/artifact/QqLaChmFzJMkhNjn3Kfa4Y"}]}, {"name": "브랜딩", "npc": "브랜드 담당", "status": "idle", "activity": "write", "summary": "브랜드북, 신발, 가구, 인테리어 등 plnt 개인 브랜딩 전반 정리. 새 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": [{"label": "브랜드북", "url": "https://claude.ai/artifact/MAr56cWa3rrJtNj2JKQE1b"}]}]}}},st=null,subs=[],busy=false,token="";
   try{token=localStorage.getItem(TKEY)||""}catch(e){}
   try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
   if(!st)st={v:SEED.v,q:SEED.q,queue:[]};
@@ -782,32 +786,47 @@ function marker(mx,my,done){
   else{R(mx+3,my+2,2,4,"#2a2440");R(mx+3,my+7,2,2,"#2a2440")}
 }
 
-/* Minimap in the top-left corner: one dot per tile, towns in their own colour, a mark where it is my turn or a reply waits, and me blinking. */
-var miniCv=document.createElement("canvas"),miniSig="";
+/* Minimap in the top-left corner. It is its own small canvas (3 dots per tile, shown small) so buildings, doors, signs and every character can be told apart. */
+var miniEl=document.getElementById("mini"),miniG=miniEl.getContext("2d"),miniBase=document.createElement("canvas"),miniSig="",miniAt=0,MK=3;
+function miniOn(){return S.kind==="world"&&!dlgOpen&&!menuOpen&&!trans&&mode===null}
 function drawMini(time){
-  var sig=townSig+"|"+W+"x"+H;
+  var on=miniOn();if(miniEl.hidden===on)miniEl.hidden=!on;
+  var pl=on?(miniEl.offsetWidth+14)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
+  if(!on||time-miniAt<180)return;miniAt=time;
+  var sig=townSig+"|"+W+"x"+H,x,y;
   if(sig!==miniSig){
-    miniSig=sig;miniCv.width=W;miniCv.height=H;var g=miniCv.getContext("2d");
-    for(var y=0;y<H;y++)for(var x=0;x<W;x++){var m=map[y][x];g.fillStyle=m===1||m===6?"#f2c9a0":m===2?"#2f8a45":m===4?"#5f3b20":"#63b455";g.fillRect(x,y,1,1)}
-    TOWNS.forEach(function(t){g.fillStyle=t.color||"#ffffff";g.fillRect(t.cx-2,t.cy-4,5,3)});
+    miniSig=sig;miniBase.width=miniEl.width=W*MK;miniBase.height=miniEl.height=H*MK;var g=miniBase.getContext("2d");
+    for(y=0;y<H;y++)for(x=0;x<W;x++){
+      var m=map[y][x];g.fillStyle=m===1?"#f2c9a0":m===2?"#63b455":"#7cc46a";g.fillRect(x*MK,y*MK,MK,MK);
+      if(m===2){g.fillStyle="#2f8a45";g.fillRect(x*MK,y*MK,MK-1,MK-1)}
+      else if(m===5){g.fillStyle="#5f3b20";g.fillRect(x*MK+1,y*MK,1,MK)}
+    }
+    TOWNS.forEach(function(t){
+      var bx=(t.cx-2)*MK,by=(t.cy-4)*MK;
+      g.fillStyle="#0f1020";g.fillRect(bx-1,by-1,5*MK+2,4*MK+2);
+      g.fillStyle=t.color||"#e8604f";g.fillRect(bx,by,5*MK,2*MK);
+      g.fillStyle="#f6ecd2";g.fillRect(bx,by+2*MK,5*MK,2*MK);
+      g.fillStyle="#9bd9ff";g.fillRect(bx+2,by+2*MK+1,2,2);g.fillRect(bx+5*MK-4,by+2*MK+1,2,2);
+      g.fillStyle="#5f3b20";g.fillRect(t.cx*MK,by+2*MK+1,MK,2*MK-1);
+    });
   }
-  var ox=3,oy=3;
-  R(ox-2,oy-2,W+4,H+4,"#0f1020");R(ox-1,oy-1,W+2,H+2,"#f6ecd2");
-  ctx.drawImage(miniCv,ox,oy);
-  var blink=reduce||((time/350)|0)%2===0;
+  var g2=miniG,blink=reduce||((time/360)|0)%2===0;
+  g2.drawImage(miniBase,0,0);
+  function dot(tx,ty,c,big){var s2=big?MK+2:MK;g2.fillStyle="#0f1020";g2.fillRect(tx*MK-(big?1:0)-1,ty*MK-(big?1:0)-1,s2+2,s2+2);g2.fillStyle=c;g2.fillRect(tx*MK-(big?1:0),ty*MK-(big?1:0),s2,s2)}
   TOWNS.forEach(function(t){
     var q=bySlot[t.slot];if(!q)return;
-    var nu=unread(q,"");q.threads.forEach(function(th){nu+=unread(q,th.name)});
-    if(nu){if(blink)R(ox+t.cx-1,oy+t.cy-6,3,2,"#e8604f")}
-    else if(q.current<q.chapters.length)R(ox+t.cx-1,oy+t.cy-6,3,2,"#ffcf3f");
-    else if(working(q)&&blink)R(ox+t.cx-1,oy+t.cy-6,3,2,"#9bd9ff");
+    /* the coordinator, shown on the roof: red = a reply waits, yellow = my turn, blue = working, grey = nothing */
+    var c=unread(q,"")?(blink?"#e8604f":"#ffffff"):q.current<q.chapters.length?"#ffcf3f":working(q)?(blink?"#9bd9ff":"#3f74c9"):"#8fa3b0";
+    dot(t.cx,t.cy-5,c,true);
   });
-  R(ox+P.tx-1,oy+P.ty-1,3,3,"#0f1020");R(ox+P.tx,oy+P.ty,1,1,blink?"#ffffff":"#e8604f");
+  for(var k in worldNpcs){var w=worldNpcs[k],xy=k.split(","),wq=bySlot[w.town.slot],st=w.thread.status;
+    dot(Number(xy[0]),Number(xy[1]),wq&&unread(wq,w.thread.name)?(blink?"#e8604f":"#ffffff"):st==="working"?(blink?"#9bd9ff":"#3f74c9"):st==="waiting"?"#ffcf3f":"#ffffff",false)}
+  g2.fillStyle="#0f1020";g2.fillRect(P.tx*MK-2,P.ty*MK-2,MK+4,MK+4);g2.fillStyle=blink?"#ff9bc0":"#7a4df0";g2.fillRect(P.tx*MK-1,P.ty*MK-1,MK+2,MK+2);
 }
 function frame(time){
   update(time);
   tagSeen={};loadText="로딩중"+"...".slice(0,reduce?3:1+((time/450)|0)%3);
-  if(mode==="map"){endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
+  if(mode==="map"){miniEl.hidden=true;endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
   var camX,camY,x,y,i,t,q,bo;
   R(0,0,VW,VH,"#0f1020");
   if(S.kind==="world"){
@@ -846,7 +865,6 @@ function frame(time){
       ctx.fillStyle="#9bd9ff";
       for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
     }
-    if(!dlgOpen&&!menuOpen&&VW>=W*2+20&&VH>=H+40)drawMini(time);
   }else{
     camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
     drawRoom(t,camX,camY);
@@ -861,7 +879,7 @@ function frame(time){
   }
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
-  var pl=S.kind==="world"&&VW>=W*2+20&&VH>=H+40?((W+9)*SC)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
+  drawMini(time);
   endTags();quantize();
   requestAnimationFrame(frame);
 }
