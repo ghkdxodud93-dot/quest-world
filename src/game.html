@@ -940,6 +940,7 @@ function mediaEl(path,name){
 var monEl=document.getElementById("mon"),monScreen=document.getElementById("monScreen"),monTitle=document.getElementById("monTitle"),monUrl="";
 function kindOf(u){var ext=((String(u).split(/[?#]/)[0].split(".").pop())||"").toLowerCase();return/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg|aac|flac)$/.test(ext)?"audio":"page"}
 function openMon(src,title,kind,outUrl){
+  if(kind==="page"){var h="";try{h=new URL(src).hostname}catch(e){}if(/(^|\.)claude\.ai$/.test(h)){openLink(src);return}}
   monUrl=outUrl||"";document.getElementById("monOut").hidden=!monUrl;
   monTitle.textContent=title||"";monScreen.textContent="";
   var m;
