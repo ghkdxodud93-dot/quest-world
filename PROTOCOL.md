@@ -1,4 +1,4 @@
-# 퀘스트 월드 연동 규칙 (코디네이터용) v7
+# 퀘스트 월드 연동 규칙 (코디네이터용) v8
 
 이 문서는 사용자(PLNT)가 정한 연동 규칙이다. 사용자가 이 규칙을 따르라고 직접 말한 프로젝트에서만 적용한다.
 
@@ -8,7 +8,7 @@
 - 게임 주소: https://ghkdxodud93-dot.github.io/quest-world/
 - 상태 파일: 저장소 `ghkdxodud93-dot/quest-world`, `main` 브랜치의 `quests.json`
 - 읽기 전용 주소: https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/main/quests.json
-- 구조: `{"v": 마지막 수정 시각(UTC ISO), "q": {키: {slot, name, town, npc, intro, current, chapters:[{title, todo, links}], report, reportAt, links, threads, gameEvents, gameEventsSeenAt}}}`
+- 구조: `{"v": 마지막 수정 시각(UTC ISO), "q": {키: {slot, name, town, npc, intro, current, chapters:[{title, todo, links}], status, report, reportAt, links, threads, gameEvents, gameEventsSeenAt}}}`
 
 키 (이 프로젝트/스레드에 해당하는 것만 다룬다. 불분명하면 사용자에게 묻는다)
 - ashh - sorry MV → `sorry-mv`
@@ -43,8 +43,10 @@
 ## 0. 작업을 시작하는 즉시 (작업보다 먼저)
 - 사용자가 프로젝트 대화에서 새 요청, 수정 요청, 의견, 답을 주면 공이 프로젝트로 넘어온 것이다. **작업을 시작하기 전에** 먼저 게임을 고쳐서 푸시한다.
   - 열려 있던 퀘스트는 모두 닫는다: `current`를 `chapters` 길이와 같게 만든다. (사용자가 방금 그 일에 답했거나, 수정 요청으로 그 확인이 의미가 없어졌기 때문이다.)
+  - 프로젝트의 `status`를 `"working"`으로 바꾼다. 게임에서 그 마을에 "로딩중..."이 뜬다.
+  - 일하는 스레드의 `threads[].status`도 `"working"`으로 바꾼다. 그 스레드 NPC 위에 "로딩중..."이 뜬다.
   - `report`를 "작업 중: 무엇을 하고 있는지"로 바꾼다.
-- 작업이 끝나서 사용자의 확인이나 답이 필요해지면, 그때 A에 따라 새 퀘스트를 올린다.
+- 작업이 끝나면 **반드시** `status`를 되돌린다. 사용자의 확인이나 답이 필요하면 `"waiting"`으로 바꾸고 A에 따라 새 퀘스트를 올린다. 더 할 일이 없으면 `"idle"`로 바꾼다. 스레드의 `status`도 같이 바꾼다. `"working"`인 채로 남겨 두면 게임에 "로딩중..."이 계속 떠 있게 된다.
 - 닫힌 항목이 10개를 넘으면 오래된 것부터 지우고 `current`를 그만큼 줄인다.
 
 ## A. 사용자 차례가 생기면 퀘스트 올리기

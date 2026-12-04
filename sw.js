@@ -1,4 +1,4 @@
-const CACHE="plnt-quest-2026-12-04i";
+const CACHE="plnt-quest-2026-12-04j";
 const FILES=["./","index.html","quests.json","Galmuri11.woff2","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

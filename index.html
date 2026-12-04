@@ -33,6 +33,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #cv{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
 #place[hidden]{display:none}
+#tags{position:absolute;left:0;top:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink-2);color:#fff;border:2px solid var(--ink);padding:0 .4em;font-size:.75em;line-height:1.4;white-space:nowrap;min-width:5.4em;text-align:left}
 #hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
 #hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
 #count{color:var(--gold)!important}
@@ -41,6 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <main id="stage">
   <canvas id="cv" aria-label="게임 화면"></canvas>
+  <div id="tags" aria-hidden="true"></div>
   <div id="place" class="box" hidden></div>
   <div id="hud">
     <span id="count"></span>
@@ -363,11 +366,23 @@ function resize(){
   var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135))));
   VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+"px";cv.style.height=VH*s+"px";
-  ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";
+  ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";SC=s;
 }
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
 resize();
 
+var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="로딩중.";
+function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
+/* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
+function tag(key,lx,ly){
+  if(dlgOpen||menuOpen||trans||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
+  tagSeen[key]=1;var e=tagEls[key];
+  if(!e){e=document.createElement("div");e.className="tag";tagsEl.appendChild(e);tagEls[key]=e}
+  var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
+  if(e.style.left!==l)e.style.left=l;if(e.style.top!==t)e.style.top=t;
+  if(e.textContent!==loadText)e.textContent=loadText;
+}
+function endTags(){for(var k in tagEls)if(!tagSeen[k]){tagEls[k].remove();delete tagEls[k]}}
 var qmap=new Map();
 function quantize(){
   var img=ctx.getImageData(0,0,VW,VH),d=new Uint32Array(img.data.buffer),i,v,o;
@@ -528,7 +543,8 @@ function marker(mx,my,done){
 
 function frame(time){
   update(time);
-  if(mode==="map"){drawMap(time);quantize();requestAnimationFrame(frame);return}
+  tagSeen={};loadText="로딩중"+"...".slice(0,reduce?3:1+((time/450)|0)%3);
+  if(mode==="map"){endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
   var camX,camY,x,y,i,t,q,bo;
   R(0,0,VW,VH,"#0f1020");
   if(S.kind==="world"){
@@ -545,7 +561,8 @@ function frame(time){
         if(wn){
           var wd=(Math.abs(P.tx-x)+Math.abs(P.ty-y)===1)?(P.tx<x?"left":P.tx>x?"right":P.ty<y?"up":"down"):"down";
           drawChar(x*T-camX,y*T-camY-3,wd,0,wn.look);
-          if(wn.thread.status!=="idle"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
+          if(wn.thread.status==="working")tag("n"+x+"_"+y,x*T-camX+8,y*T-camY-6);
+          else if(wn.thread.status==="waiting"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
             R(wx-1,wy-1,10,9,"#2a2440");R(wx,wy,8,7,wait?"#ffcf3f":"#ffffff");
             if(wait){R(wx+3,wy+1,2,3,"#2a2440");R(wx+3,wy+5,2,1,"#2a2440")}else{R(wx+1,wy+3,1,1,"#2a2440");R(wx+3,wy+3,1,1,"#2a2440");R(wx+5,wy+3,1,1,"#2a2440")}}
         }
@@ -555,7 +572,7 @@ function frame(time){
     for(i=0;i<TOWNS.length;i++){
       t=TOWNS[i];q=bySlot[t.slot];if(!q)continue;
       bo=reduce?0:Math.round(Math.sin(time/250+i)*2);
-      marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
+      if(working(q))tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
     }
     var here=townAt(P.tx,P.ty);
     if(here&&here.theme==="rain"&&!reduce){
@@ -569,11 +586,11 @@ function frame(time){
     drawChar(4*T-camX,2*T-camY-3,nd,0,LOOK[t.theme]);
     drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
     q=bySlot[t.slot];
-    if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
+    if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);if(working(q))tag("in",4*T-camX+8,2*T-camY-8-(t.theme==="rain"?6:0));else marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
   }
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
-  quantize();
+  endTags();quantize();
   requestAnimationFrame(frame);
 }
 var last=0;
@@ -690,7 +707,7 @@ function renderMenu(){
 }
 function renderMapInfo(){
   var q=bySlot[mapIdx];
-  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(q.current>=q.chapters.length?"할 일 없음":"내 차례: "+(q.chapters[q.current].title||"")):"빈 마을");
+  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(working(q)?"로딩중...":q.current>=q.chapters.length?"할 일 없음":"내 차례: "+(q.chapters[q.current].title||"")):"빈 마을");
 }
 function openMap(){
   if(dlgOpen||trans)return;
@@ -740,7 +757,7 @@ function showThread(w){
   var th=w.thread,q=bySlot[w.town.slot];
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
   dName.textContent=th.npc||th.name;
-  dChap.textContent=th.name+" · "+(th.status==="working"?"작업 중":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
+  dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
   say(th.summary||"아직 전할 소식이 없어.");
   linkBtns(th.links);btn("닫기",closeDlg);markBtn();
 }
@@ -751,8 +768,9 @@ function showQuest(t,justCleared){
   dName.textContent=q.npc||"퀘스트 주민";
   var n=q.chapters.length,cur=q.current;
   if(cur>=n){
-    dChap.textContent=q.name+" · 지금 할 일 없음";
-    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+"지금은 네가 할 일이 없어. 프로젝트가 작업 중이야. 확인할 게 생기면 여기에 퀘스트로 뜰 거야."+(q.report?"\n보고: "+q.report:""));
+    var wk=working(q);
+    dChap.textContent=q.name+(wk?" · 로딩중...":" · 지금 할 일 없음");
+    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+(wk?"로딩중... 프로젝트가 지금 작업하고 있어. 끝나면 확인할 게 퀘스트로 뜰 거야.":"지금은 네가 할 일이 없어. 확인할 게 생기면 여기에 퀘스트로 뜰 거야.")+(q.report?"\n보고: "+q.report:""));
     btn("알겠어요",closeDlg);linkBtns(q.links);
     if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
     markBtn();return;
@@ -830,7 +848,7 @@ function renderLog(){
     var card=el("div","q"+(done?" clear":"")+(mode==="book"&&idx===menuIdx?" sel":""));if(t)card.style.setProperty("--c",t.color);
     card.appendChild(el("div","town",(idx+1)+" · "+(q.town||"")+(q.npc?" · "+q.npc:"")));
     card.appendChild(el("h3",null,q.name));
-    if(done){card.appendChild(el("div","lbl","지금 할 일 없음"));card.appendChild(el("p","todo","프로젝트가 작업 중이에요."))}
+    if(done){var wk=working(q);card.appendChild(el("div","lbl",wk?"로딩중...":"지금 할 일 없음"));card.appendChild(el("p","todo",wk?"프로젝트가 작업 중이에요.":"확인할 게 생기면 여기에 떠요."))}
     else{card.appendChild(el("div","lbl","내 차례 · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
     if(q.report)card.appendChild(el("p","rep","보고: "+q.report));
     card.addEventListener("click",function(){travel(q.slot)});
@@ -859,7 +877,7 @@ function take(snap){
   snap.docs.forEach(function(d){
     var v=d.data()||{};
     var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||""),links:cleanLinks(c.links,3)}}):[];
-    arr.push({threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    arr.push({status:v.status==="working"||v.status==="waiting"?v.status:"",threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
   arr=arr.filter(function(q){return q.slot>=0&&q.slot<40&&q.slot===Math.floor(q.slot)});
