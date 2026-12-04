@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:56:55Z",
+ "v": "2026-12-04T13:57:00Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -60,10 +60,20 @@
        "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"
       }
      ]
+    },
+    {
+     "title": "주유소 앞 컷 생성 승인",
+     "todo": "프로젝트 대화에서 승인하기: 후보 B(주유소 앞 지나가기)를 Kling 1080p 4초(15크레딧)로 만들지, 그리고 비는 17초 자리 처리",
+     "links": [
+      {
+       "label": "후보 B 주유소",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
+      }
+     ]
     }
    ],
-   "report": "작업 중: B(36번) 컷 영상 만들기, 승인 필요 시 다시 물어봄",
-   "reportAt": "2026-12-04T13:56:55Z",
+   "report": "후보 B를 주유소 컷 앞에 넣기로 했어요. Kling 1080p 4초(15크레딧) 생성 승인을 기다려요.",
+   "reportAt": "2026-12-04T13:57:00Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -110,31 +120,19 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "working",
+   "status": "waiting",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "working",
+     "status": "waiting",
      "activity": "render",
-     "summary": "48번 v3는 사용자가 별로라고 해서 접었다. 17초 자리 대체 후보 A(10번 드론 먼지 꼬리, 추천)·B(36번 주유소 앞)·C(45번 바퀴 모래)를 콘티 원본 그대로 올렸고, 사용자가 고르길 기다리는 중. 고르면 Kling 1080p 4초(15크레딧) 승인 뒤 생성.",
-     "updatedAt": "2026-12-04T13:56:55Z",
+     "summary": "사용자가 후보 B(36번 주유소 앞 지나가기)를 골라 이미 있는 주유소 컷 앞에 넣기로 했다. Kling 1080p 4초(15크레딧) 생성 승인과 비는 17초 자리 처리 방법을 묻는 중.",
+     "updatedAt": "2026-12-04T13:57:00Z",
      "links": [
-      {
-       "label": "후보 A 드론",
-       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-a-no10-drone-dust-v1.jpg"
-      },
       {
        "label": "후보 B 주유소",
        "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
-      },
-      {
-       "label": "후보 C 바퀴",
-       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-c-no45-wheel-dust-v1.jpg"
-      },
-      {
-       "label": "A·B·C 비교",
-       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"
       }
      ]
     }
