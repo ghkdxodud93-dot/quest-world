@@ -118,6 +118,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln.u b{color:#3f74c9}
 .ln.sys{color:var(--line)}
 .ln small{color:var(--line);font-size:.8em}
+.ln img,.ln video{display:block;max-width:100%;max-height:60vh;margin:.3em 0;image-rendering:auto;background:#000}
+.ln audio{display:block;width:100%;margin:.3em 0}
 .ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
 #tIn{min-height:3.4em;margin-top:.3em}
 .tag.new{background:var(--gold);color:var(--ink);min-width:0;text-align:center}
@@ -142,7 +144,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h2 id="tTitle"></h2>
     <div id="tLog" aria-live="polite"></div>
     <label for="tIn" hidden>보낼 말</label>
-    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요"></textarea>
+    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요. 캡처한 그림은 붙여 넣으면 올라가요."></textarea>
     <div class="keys"><span id="tKeys"></span><span><button id="tFile" type="button" tabindex="-1">파일</button> <button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">닫기</button></span></div>
     <input id="tPick" type="file" hidden>
   </section>
@@ -846,6 +848,21 @@ function openTalk(q,who,name){
 }
 function closeTalk(){TK=null;tStream=null;setMode(null);tIn.blur();fitTalk()}
 function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
+/* Pictures, video and sound from the private store are shown right in the conversation. Each one is fetched once and its element reused. */
+var mediaEls={};
+function mediaEl(path,name){
+  if(mediaEls[path])return mediaEls[path];
+  var box=document.createElement("span");box.appendChild(el("small",null,"\n"+(name||"파일")+" 불러오는 중…"));mediaEls[path]=box;
+  var ext=(path.split(".").pop()||"").toLowerCase(),kind=/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg|aac|flac)$/.test(ext)?"audio":"file";
+  CHAT.fileUrl(path).then(function(url){
+    box.textContent="";var m;
+    if(kind==="file"){m=el("button",null,"받기: "+(name||path.split("/").pop()));m.type="button";m.tabIndex=-1;m.addEventListener("click",function(){var a=document.createElement("a");a.href=url;a.download=name||path.split("/").pop();document.body.appendChild(a);a.click();a.remove()});box.appendChild(document.createTextNode("\n"))}
+    else{m=document.createElement(kind);m.src=url;if(kind==="img"){m.alt=name||"결과물";m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}}
+    box.appendChild(m);if(name&&kind!=="file")box.appendChild(el("small",null,name));
+  },function(){box.textContent="";box.appendChild(el("small",null,"\n"+(name||"파일")+"을 불러오지 못했어요."));delete mediaEls[path]});
+  return box;
+}
+function okPath(p){return/^files\/[^\s?#\]]+$/.test(p)&&p.indexOf("..")<0}
 function renderTalk(jump){
   if(!TK)return;
   var acc=CHAT.access(),log=chatOf(TK.q,TK.who).slice(-40),stick=jump||tLog.scrollHeight-tLog.scrollTop-tLog.clientHeight<40,last="";
@@ -855,16 +872,19 @@ function renderTalk(jump){
   log.forEach(function(m){
     var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
     p.appendChild(el("small",null,clock(m.at)+(m.ai?" · 바로 답":"")+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
-    p.appendChild(document.createTextNode("\n"+m.text));
-    (m.files||[]).forEach(function(f){p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
+    var shows=[],body=m.text.replace(/\[\[show:([^\]]+)\]\]/g,function(_,pth){pth=pth.trim();if(okPath(pth)&&shows.indexOf(pth)<0)shows.push(pth);return""}).trim();
+    p.appendChild(document.createTextNode("\n"+body));
+    var labels={};CHAT.media(TK.q.id).forEach(function(x){labels[x.path]=x.label});
+    shows.forEach(function(pth){p.appendChild(mediaEl(pth,labels[pth]||""))});
+    (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))p.appendChild(mediaEl(fp,String(f.name||"")));else p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
     cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
     tLog.appendChild(p);if(!m.me)last=m.at;
   });
-  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream||"…")));tLog.appendChild(sp)}
-  if(tFiles.length)tLog.appendChild(el("p","ln sys","보낼 첨부: "+tFiles.map(function(f){return f.name}).join(", ")));
+  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream.replace(/\[\[[^\]]*(\]\])?/g,"").trim()||"…")));tLog.appendChild(sp)}
+  if(tFiles.length){var fp=el("p","ln sys","보낼 첨부 (보내기를 누르면 같이 가요)");tFiles.forEach(function(f){fp.appendChild(mediaEl(f.path,f.name))});tLog.appendChild(fp)}
   if(last)CHAT.markRead(TK.q.id,TK.who,last);
   var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
-  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · Shift+Enter 줄바꿈 · Esc 닫기";
+  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · 캡처는 붙여넣기(⌘V) · 파일은 끌어다 놓기 · Esc 닫기";
   if(stick)tLog.scrollTop=tLog.scrollHeight;
 }
 function sendTalk(){
@@ -882,11 +902,14 @@ function askNow(){
   var ch=q.chapters[q.current],facts=["프로젝트: "+q.name,"최근 보고: "+(q.report||"없음"),"상태: "+(working(q)?"프로젝트가 작업 중":ch?"사용자 차례":"할 일 없음")];
   if(ch)facts.push("사용자가 지금 할 일: "+ch.title+" - "+ch.todo);
   q.threads.forEach(function(t){facts.push("스레드 「"+t.name+"」("+(t.status==="working"?"작업 중":t.status==="waiting"?"사용자 답 대기":"쉬는 중")+"): "+t.summary)});
-  var brief=CHAT.brief(q.id);
-  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
+  var brief=CHAT.brief(q.id),media=CHAT.media(q.id);
+  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+(media.length?"\n\n지금 보여 줄 수 있는 결과물(경로 | 설명):\n"+media.map(function(x){return"- "+x.path+" | "+x.label}).join("\n")+"\n결과물 얘기가 나오거나 사용자가 보여 달라고 하면, 답의 맨 끝에 [[show:경로]]를 붙인다. 그러면 사용자 화면에 그 그림이나 영상이 바로 보인다. 위 목록에 있는 경로만 쓴다. 한 번에 최대 3개.":"\n\n지금은 게임에서 바로 보여 줄 수 있는 결과물 파일이 올라와 있지 않다. 보여 달라고 하면 프로젝트가 올려 주면 여기서 보인다고 말한다.")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
   var msgs=[];chatOf(q,who).slice(-14).forEach(function(m){var r=m.me?"user":"assistant",t=m.text+((m.files||[]).length?"\n(첨부: "+m.files.map(function(f){return f.name}).join(", ")+")":"");if(msgs.length&&msgs[msgs.length-1].role===r)msgs[msgs.length-1].content+="\n"+t;else msgs.push({role:r,content:t})});
   while(msgs.length&&msgs[0].role!=="user")msgs.shift();
   if(!msgs.length||msgs[msgs.length-1].role!=="user")return;
+  var lastMine=null;chatOf(q,who).forEach(function(m){if(m.me)lastMine=m});
+  var pics=[];((lastMine&&lastMine.files)||[]).forEach(function(f){var im=CHAT.sentImage(String(f&&f.path||""));if(im&&pics.length<3)pics.push({type:"image",source:{type:"base64",media_type:im.type,data:im.data}})});
+  if(pics.length){var lm=msgs[msgs.length-1];lm.content=pics.concat([{type:"text",text:lm.content}])}
   tStream="";renderTalk(true);
   AI.ask(q.id,who,sys,msgs,function(t){tStream=t;if(TK===tk)renderTalk()}).then(function(){tStream=null;if(TK===tk)renderTalk(true)},function(e){
     tStream=null;if(TK===tk)renderTalk();
@@ -901,8 +924,27 @@ function talkKey(e){
 tSendBtn.addEventListener("click",sendTalk);
 document.getElementById("tClose").addEventListener("click",closeTalk);
 tFileBtn.addEventListener("click",function(){if(!tBusy)tPick.click()});
+function addFile(f){
+  if(!f||!TK||tBusy||CHAT.access()!=="ok")return;
+  if(tFiles.length>=4){banner("한 번에 4개까지 붙일 수 있어요.");return}
+  if(!f.name||/^image\.(png|jpe?g)$/i.test(f.name)){var ext=(f.type.split("/")[1]||"png").replace("jpeg","jpg");try{f=new File([f],"capture-"+new Date().toISOString().replace(/\D/g,"").slice(8,14)+"."+ext,{type:f.type})}catch(e){}}
+  tBusy=true;renderTalk();
+  CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
+    tBusy=false;renderTalk();
+    banner(e&&e.big?"20MB가 넘는 파일은 여기로 못 보내요. 구글 드라이브에 올리고 올렸다고 말해 주세요.":"파일을 올리지 못했어요. 연결을 확인하고 다시 해 주세요.");
+  });
+}
+/* A screenshot on the clipboard can be pasted straight into the conversation, and files can be dropped onto it. */
+tIn.addEventListener("paste",function(e){
+  var items=(e.clipboardData&&e.clipboardData.items)||[],got=false;
+  for(var i=0;i<items.length;i++)if(items[i].kind==="file"){var f=items[i].getAsFile();if(f){got=true;addFile(f)}}
+  if(got)e.preventDefault();
+});
+talkEl.addEventListener("dragover",function(e){e.preventDefault()});
+talkEl.addEventListener("drop",function(e){e.preventDefault();var fs=(e.dataTransfer&&e.dataTransfer.files)||[];if(fs[0])addFile(fs[0])});
 tPick.addEventListener("change",function(){
   var f=tPick.files&&tPick.files[0];tPick.value="";if(!f||!TK)return;
+  addFile(f);return;
   tBusy=true;renderTalk();
   CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
     tBusy=false;renderTalk();

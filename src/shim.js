@@ -84,7 +84,8 @@ window.PLNT_OFFLINE=true;
   var DAPI="https://api.github.com/repos/ghkdxodud93-dot/quest-world-data",CKEY="plnt-quest-chat1",ch=null,csubs=[],cbusy=false,cAccess="unknown",cTimer=null;
   try{ch=JSON.parse(localStorage.getItem(CKEY)||"null")}catch(e){}
   if(!ch||typeof ch!=="object")ch={};
-  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.brief=ch.brief||{};ch.aiOut=Array.isArray(ch.aiOut)?ch.aiOut:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.brief=ch.brief||{};ch.media=ch.media||{};ch.aiOut=Array.isArray(ch.aiOut)?ch.aiOut:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  var fileCache={},sentImages={};
   function csave(){try{localStorage.setItem(CKEY,JSON.stringify(ch))}catch(e){}}
   function cemit(){csubs.forEach(function(cb){try{cb()}catch(e){}})}
   function wait(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -138,7 +139,7 @@ window.PLNT_OFFLINE=true;
           jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){ch.brief[bm[1]]=b64d(b.content).slice(0,12000);ch.sha[e.path]=e.sha}));
           return;
         }
-        var m=/^(inbox|outbox)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
+        var m=/^(inbox|outbox|media)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
         if(!m||e.type!=="blob"||ch.sha[e.path]===e.sha)return;
         jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){
           var d=null;try{d=JSON.parse(b64d(b.content))}catch(x){}
@@ -166,6 +167,14 @@ window.PLNT_OFFLINE=true;
       return a;
     },
     brief:function(key){return String(ch.brief[key]||"")},
+    /* Results a project has put up to be shown inside the game: [{path,label,at}] */
+    media:function(key){return(((ch.media[key]||{}).m)||[]).filter(function(x){return x&&/^files\/[^\s?#]+$/.test(String(x.path||""))&&String(x.path).indexOf("..")<0}).slice(-12).map(function(x){return{path:String(x.path),label:String(x.label||"").slice(0,60),at:String(x.at||"")}})},
+    /* Fetches one file from the private store and hands back a local address the page can show. */
+    fileUrl:function(path){
+      if(fileCache[path])return fileCache[path];
+      var h=hdr(token);h.Accept="application/vnd.github.raw";
+      return fileCache[path]=fetch(DAPI+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref=main",{headers:h}).then(function(r){if(!r.ok)throw{};return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete fileCache[path];throw e});
+    },
     readAt:function(key,who){return String(ch.read[key+"|"+(who||"")]||"")},
     markRead:function(key,who,at){var k=key+"|"+(who||"");if(at&&at>(ch.read[k]||"")){ch.read[k]=at;csave();cemit()}},
     send:function(key,who,text,files){
@@ -178,9 +187,14 @@ window.PLNT_OFFLINE=true;
       if(file.size>20*1024*1024)return Promise.reject({big:true});
       return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(",")[1]||"")};fr.onerror=function(){rej({})};fr.readAsDataURL(file)}).then(function(b64){
         var safe=String(file.name||"file").replace(/[^A-Za-z0-9._\-가-힣]+/g,"_").slice(-60),path="files/"+key+"/"+new Date().toISOString().replace(/\D/g,"").slice(0,14)+"-"+safe;
-        return gh(DAPI+"/contents/"+encodeURI(path),{method:"PUT",body:JSON.stringify({message:"Game file: "+key,content:b64,branch:"main"})}).then(function(r){if(r.status===401||r.status===403||r.status===404)throw{auth:true};if(!r.ok)throw{};return{name:String(file.name||safe).slice(0,80),path:path}});
+        return gh(DAPI+"/contents/"+encodeURI(path),{method:"PUT",body:JSON.stringify({message:"Game file: "+key,content:b64,branch:"main"})}).then(function(r){if(r.status===401||r.status===403||r.status===404)throw{auth:true};if(!r.ok)throw{};
+          /* A picture just sent is kept in memory so the character can look at it when answering, and shown without downloading it again. */
+          if(/^image\/(png|jpeg|gif|webp)$/.test(file.type||"")&&b64.length<6500000)sentImages[path]={type:file.type,data:b64};
+          try{fileCache[path]=Promise.resolve(URL.createObjectURL(file))}catch(e){}
+          return{name:String(file.name||safe).slice(0,80),path:path}});
       });
     },
+    sentImage:function(path){return sentImages[path]||null},
     onChange:function(cb){csubs.push(cb)},
     sync:function(){return csync(false)}
   };

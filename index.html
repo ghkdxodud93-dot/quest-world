@@ -123,6 +123,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln.u b{color:#3f74c9}
 .ln.sys{color:var(--line)}
 .ln small{color:var(--line);font-size:.8em}
+.ln img,.ln video{display:block;max-width:100%;max-height:60vh;margin:.3em 0;image-rendering:auto;background:#000}
+.ln audio{display:block;width:100%;margin:.3em 0}
 .ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
 #tIn{min-height:3.4em;margin-top:.3em}
 .tag.new{background:var(--gold);color:var(--ink);min-width:0;text-align:center}
@@ -147,7 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h2 id="tTitle"></h2>
     <div id="tLog" aria-live="polite"></div>
     <label for="tIn" hidden>보낼 말</label>
-    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요"></textarea>
+    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요. 캡처한 그림은 붙여 넣으면 올라가요."></textarea>
     <div class="keys"><span id="tKeys"></span><span><button id="tFile" type="button" tabindex="-1">파일</button> <button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">닫기</button></span></div>
     <input id="tPick" type="file" hidden>
   </section>
@@ -177,7 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 window.PLNT_OFFLINE=true;
 (function(){
   var REPO="ghkdxodud93-dot/quest-world",API="https://api.github.com/repos/"+REPO,FILE=API+"/contents/quests.json",KEY="plnt-quest-gh1",TKEY="plnt-quest-gh-token";
-  var SEED={"v": "2026-12-04T10:16:40.126Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}], "report": "합본 v24까지 편집 진행, 새 시나리오와 사용자 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T10:16:38.231Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T07:34:27.831Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 1, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 승인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드에서 AI 캐릭터 시트 생성 크레딧 견적을 보고 '기본' 또는 '룩 포함'으로 답하기"}], "report": "Luv Song 2 믹스·마스터는 직접 진행 중. ONDAB 레퍼런스 분석과 AI 캐릭터 기획서 v1이 끝나 캐릭터 시트 생성 승인을 기다리는 중.", "reportAt": "2026-12-04T06:54:57Z", "checkedAt": "2026-12-04T07:34:00.126Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}}},st=null,subs=[],busy=false,token="";
+  var SEED={"v": "2026-12-04T12:25:44Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}], "report": "합본 v24까지 편집 진행, 새 시나리오와 사용자 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T10:16:38.231Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T07:34:27.831Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 1, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 확인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기"}], "report": "ONDAB 캐릭터 시트 v2가 나와 plnt의 확정을 기다리는 중. 브리핑을 새로 썼다.", "reportAt": "2026-12-04T12:25:44Z", "checkedAt": "2026-12-04T07:34:00.126Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}], "status": "waiting", "threads": [{"name": "ONDAB", "status": "waiting", "summary": "24번 얼굴로 3면 캐릭터 시트 v2를 만들었고 확정 여부를 기다리는 중. 확정되면 겨울 여행·작업실 룩을 추가한다.", "activity": "draw", "updatedAt": "2026-12-04T12:25:44Z"}, {"name": "퀘스트", "status": "idle", "summary": "게임 연동과 게임 창구, 브리핑을 맡고 있다. 지금은 쉬는 중.", "activity": "laptop", "updatedAt": "2026-12-04T12:25:44Z"}], "gameEventsSeenAt": "2026-12-04T07:34:00.126Z"}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}}},st=null,subs=[],busy=false,token="";
   try{token=localStorage.getItem(TKEY)||""}catch(e){}
   try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
   if(!st)st={v:SEED.v,q:SEED.q,queue:[]};
@@ -259,7 +261,8 @@ window.PLNT_OFFLINE=true;
   var DAPI="https://api.github.com/repos/ghkdxodud93-dot/quest-world-data",CKEY="plnt-quest-chat1",ch=null,csubs=[],cbusy=false,cAccess="unknown",cTimer=null;
   try{ch=JSON.parse(localStorage.getItem(CKEY)||"null")}catch(e){}
   if(!ch||typeof ch!=="object")ch={};
-  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.brief=ch.brief||{};ch.aiOut=Array.isArray(ch.aiOut)?ch.aiOut:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.brief=ch.brief||{};ch.media=ch.media||{};ch.aiOut=Array.isArray(ch.aiOut)?ch.aiOut:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  var fileCache={},sentImages={};
   function csave(){try{localStorage.setItem(CKEY,JSON.stringify(ch))}catch(e){}}
   function cemit(){csubs.forEach(function(cb){try{cb()}catch(e){}})}
   function wait(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -313,7 +316,7 @@ window.PLNT_OFFLINE=true;
           jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){ch.brief[bm[1]]=b64d(b.content).slice(0,12000);ch.sha[e.path]=e.sha}));
           return;
         }
-        var m=/^(inbox|outbox)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
+        var m=/^(inbox|outbox|media)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
         if(!m||e.type!=="blob"||ch.sha[e.path]===e.sha)return;
         jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){
           var d=null;try{d=JSON.parse(b64d(b.content))}catch(x){}
@@ -341,6 +344,14 @@ window.PLNT_OFFLINE=true;
       return a;
     },
     brief:function(key){return String(ch.brief[key]||"")},
+    /* Results a project has put up to be shown inside the game: [{path,label,at}] */
+    media:function(key){return(((ch.media[key]||{}).m)||[]).filter(function(x){return x&&/^files\/[^\s?#]+$/.test(String(x.path||""))&&String(x.path).indexOf("..")<0}).slice(-12).map(function(x){return{path:String(x.path),label:String(x.label||"").slice(0,60),at:String(x.at||"")}})},
+    /* Fetches one file from the private store and hands back a local address the page can show. */
+    fileUrl:function(path){
+      if(fileCache[path])return fileCache[path];
+      var h=hdr(token);h.Accept="application/vnd.github.raw";
+      return fileCache[path]=fetch(DAPI+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref=main",{headers:h}).then(function(r){if(!r.ok)throw{};return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete fileCache[path];throw e});
+    },
     readAt:function(key,who){return String(ch.read[key+"|"+(who||"")]||"")},
     markRead:function(key,who,at){var k=key+"|"+(who||"");if(at&&at>(ch.read[k]||"")){ch.read[k]=at;csave();cemit()}},
     send:function(key,who,text,files){
@@ -353,9 +364,14 @@ window.PLNT_OFFLINE=true;
       if(file.size>20*1024*1024)return Promise.reject({big:true});
       return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(",")[1]||"")};fr.onerror=function(){rej({})};fr.readAsDataURL(file)}).then(function(b64){
         var safe=String(file.name||"file").replace(/[^A-Za-z0-9._\-가-힣]+/g,"_").slice(-60),path="files/"+key+"/"+new Date().toISOString().replace(/\D/g,"").slice(0,14)+"-"+safe;
-        return gh(DAPI+"/contents/"+encodeURI(path),{method:"PUT",body:JSON.stringify({message:"Game file: "+key,content:b64,branch:"main"})}).then(function(r){if(r.status===401||r.status===403||r.status===404)throw{auth:true};if(!r.ok)throw{};return{name:String(file.name||safe).slice(0,80),path:path}});
+        return gh(DAPI+"/contents/"+encodeURI(path),{method:"PUT",body:JSON.stringify({message:"Game file: "+key,content:b64,branch:"main"})}).then(function(r){if(r.status===401||r.status===403||r.status===404)throw{auth:true};if(!r.ok)throw{};
+          /* A picture just sent is kept in memory so the character can look at it when answering, and shown without downloading it again. */
+          if(/^image\/(png|jpeg|gif|webp)$/.test(file.type||"")&&b64.length<6500000)sentImages[path]={type:file.type,data:b64};
+          try{fileCache[path]=Promise.resolve(URL.createObjectURL(file))}catch(e){}
+          return{name:String(file.name||safe).slice(0,80),path:path}});
       });
     },
+    sentImage:function(path){return sentImages[path]||null},
     onChange:function(cb){csubs.push(cb)},
     sync:function(){return csync(false)}
   };
@@ -1078,6 +1094,21 @@ function openTalk(q,who,name){
 }
 function closeTalk(){TK=null;tStream=null;setMode(null);tIn.blur();fitTalk()}
 function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
+/* Pictures, video and sound from the private store are shown right in the conversation. Each one is fetched once and its element reused. */
+var mediaEls={};
+function mediaEl(path,name){
+  if(mediaEls[path])return mediaEls[path];
+  var box=document.createElement("span");box.appendChild(el("small",null,"\n"+(name||"파일")+" 불러오는 중…"));mediaEls[path]=box;
+  var ext=(path.split(".").pop()||"").toLowerCase(),kind=/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg|aac|flac)$/.test(ext)?"audio":"file";
+  CHAT.fileUrl(path).then(function(url){
+    box.textContent="";var m;
+    if(kind==="file"){m=el("button",null,"받기: "+(name||path.split("/").pop()));m.type="button";m.tabIndex=-1;m.addEventListener("click",function(){var a=document.createElement("a");a.href=url;a.download=name||path.split("/").pop();document.body.appendChild(a);a.click();a.remove()});box.appendChild(document.createTextNode("\n"))}
+    else{m=document.createElement(kind);m.src=url;if(kind==="img"){m.alt=name||"결과물";m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}}
+    box.appendChild(m);if(name&&kind!=="file")box.appendChild(el("small",null,name));
+  },function(){box.textContent="";box.appendChild(el("small",null,"\n"+(name||"파일")+"을 불러오지 못했어요."));delete mediaEls[path]});
+  return box;
+}
+function okPath(p){return/^files\/[^\s?#\]]+$/.test(p)&&p.indexOf("..")<0}
 function renderTalk(jump){
   if(!TK)return;
   var acc=CHAT.access(),log=chatOf(TK.q,TK.who).slice(-40),stick=jump||tLog.scrollHeight-tLog.scrollTop-tLog.clientHeight<40,last="";
@@ -1087,16 +1118,19 @@ function renderTalk(jump){
   log.forEach(function(m){
     var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
     p.appendChild(el("small",null,clock(m.at)+(m.ai?" · 바로 답":"")+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
-    p.appendChild(document.createTextNode("\n"+m.text));
-    (m.files||[]).forEach(function(f){p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
+    var shows=[],body=m.text.replace(/\[\[show:([^\]]+)\]\]/g,function(_,pth){pth=pth.trim();if(okPath(pth)&&shows.indexOf(pth)<0)shows.push(pth);return""}).trim();
+    p.appendChild(document.createTextNode("\n"+body));
+    var labels={};CHAT.media(TK.q.id).forEach(function(x){labels[x.path]=x.label});
+    shows.forEach(function(pth){p.appendChild(mediaEl(pth,labels[pth]||""))});
+    (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))p.appendChild(mediaEl(fp,String(f.name||"")));else p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
     cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
     tLog.appendChild(p);if(!m.me)last=m.at;
   });
-  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream||"…")));tLog.appendChild(sp)}
-  if(tFiles.length)tLog.appendChild(el("p","ln sys","보낼 첨부: "+tFiles.map(function(f){return f.name}).join(", ")));
+  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream.replace(/\[\[[^\]]*(\]\])?/g,"").trim()||"…")));tLog.appendChild(sp)}
+  if(tFiles.length){var fp=el("p","ln sys","보낼 첨부 (보내기를 누르면 같이 가요)");tFiles.forEach(function(f){fp.appendChild(mediaEl(f.path,f.name))});tLog.appendChild(fp)}
   if(last)CHAT.markRead(TK.q.id,TK.who,last);
   var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
-  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · Shift+Enter 줄바꿈 · Esc 닫기";
+  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · 캡처는 붙여넣기(⌘V) · 파일은 끌어다 놓기 · Esc 닫기";
   if(stick)tLog.scrollTop=tLog.scrollHeight;
 }
 function sendTalk(){
@@ -1114,11 +1148,14 @@ function askNow(){
   var ch=q.chapters[q.current],facts=["프로젝트: "+q.name,"최근 보고: "+(q.report||"없음"),"상태: "+(working(q)?"프로젝트가 작업 중":ch?"사용자 차례":"할 일 없음")];
   if(ch)facts.push("사용자가 지금 할 일: "+ch.title+" - "+ch.todo);
   q.threads.forEach(function(t){facts.push("스레드 「"+t.name+"」("+(t.status==="working"?"작업 중":t.status==="waiting"?"사용자 답 대기":"쉬는 중")+"): "+t.summary)});
-  var brief=CHAT.brief(q.id);
-  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
+  var brief=CHAT.brief(q.id),media=CHAT.media(q.id);
+  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+(media.length?"\n\n지금 보여 줄 수 있는 결과물(경로 | 설명):\n"+media.map(function(x){return"- "+x.path+" | "+x.label}).join("\n")+"\n결과물 얘기가 나오거나 사용자가 보여 달라고 하면, 답의 맨 끝에 [[show:경로]]를 붙인다. 그러면 사용자 화면에 그 그림이나 영상이 바로 보인다. 위 목록에 있는 경로만 쓴다. 한 번에 최대 3개.":"\n\n지금은 게임에서 바로 보여 줄 수 있는 결과물 파일이 올라와 있지 않다. 보여 달라고 하면 프로젝트가 올려 주면 여기서 보인다고 말한다.")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
   var msgs=[];chatOf(q,who).slice(-14).forEach(function(m){var r=m.me?"user":"assistant",t=m.text+((m.files||[]).length?"\n(첨부: "+m.files.map(function(f){return f.name}).join(", ")+")":"");if(msgs.length&&msgs[msgs.length-1].role===r)msgs[msgs.length-1].content+="\n"+t;else msgs.push({role:r,content:t})});
   while(msgs.length&&msgs[0].role!=="user")msgs.shift();
   if(!msgs.length||msgs[msgs.length-1].role!=="user")return;
+  var lastMine=null;chatOf(q,who).forEach(function(m){if(m.me)lastMine=m});
+  var pics=[];((lastMine&&lastMine.files)||[]).forEach(function(f){var im=CHAT.sentImage(String(f&&f.path||""));if(im&&pics.length<3)pics.push({type:"image",source:{type:"base64",media_type:im.type,data:im.data}})});
+  if(pics.length){var lm=msgs[msgs.length-1];lm.content=pics.concat([{type:"text",text:lm.content}])}
   tStream="";renderTalk(true);
   AI.ask(q.id,who,sys,msgs,function(t){tStream=t;if(TK===tk)renderTalk()}).then(function(){tStream=null;if(TK===tk)renderTalk(true)},function(e){
     tStream=null;if(TK===tk)renderTalk();
@@ -1133,8 +1170,27 @@ function talkKey(e){
 tSendBtn.addEventListener("click",sendTalk);
 document.getElementById("tClose").addEventListener("click",closeTalk);
 tFileBtn.addEventListener("click",function(){if(!tBusy)tPick.click()});
+function addFile(f){
+  if(!f||!TK||tBusy||CHAT.access()!=="ok")return;
+  if(tFiles.length>=4){banner("한 번에 4개까지 붙일 수 있어요.");return}
+  if(!f.name||/^image\.(png|jpe?g)$/i.test(f.name)){var ext=(f.type.split("/")[1]||"png").replace("jpeg","jpg");try{f=new File([f],"capture-"+new Date().toISOString().replace(/\D/g,"").slice(8,14)+"."+ext,{type:f.type})}catch(e){}}
+  tBusy=true;renderTalk();
+  CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
+    tBusy=false;renderTalk();
+    banner(e&&e.big?"20MB가 넘는 파일은 여기로 못 보내요. 구글 드라이브에 올리고 올렸다고 말해 주세요.":"파일을 올리지 못했어요. 연결을 확인하고 다시 해 주세요.");
+  });
+}
+/* A screenshot on the clipboard can be pasted straight into the conversation, and files can be dropped onto it. */
+tIn.addEventListener("paste",function(e){
+  var items=(e.clipboardData&&e.clipboardData.items)||[],got=false;
+  for(var i=0;i<items.length;i++)if(items[i].kind==="file"){var f=items[i].getAsFile();if(f){got=true;addFile(f)}}
+  if(got)e.preventDefault();
+});
+talkEl.addEventListener("dragover",function(e){e.preventDefault()});
+talkEl.addEventListener("drop",function(e){e.preventDefault();var fs=(e.dataTransfer&&e.dataTransfer.files)||[];if(fs[0])addFile(fs[0])});
 tPick.addEventListener("change",function(){
   var f=tPick.files&&tPick.files[0];tPick.value="";if(!f||!TK)return;
+  addFile(f);return;
   tBusy=true;renderTalk();
   CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
     tBusy=false;renderTalk();
