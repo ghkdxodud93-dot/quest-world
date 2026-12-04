@@ -1027,7 +1027,7 @@ function renderTalk(jump){
   if(!TK)return;
   var acc=CHAT.access(),log=chatOf(TK.q,TK.who).slice(-40),stick=jump||tLog.scrollHeight-tLog.scrollTop-tLog.clientHeight<40,last="";
   tLog.textContent="";
-  if(acc!=="ok")tLog.appendChild(el("p","ln sys",acc==="unknown"?"대화 저장소에 연결하는 중이에요…":"아직 대화를 보낼 수 없어요. 이 기기의 GitHub 토큰이 quest-world-data 저장소를 읽고 쓸 수 있어야 해요. 토큰에 그 저장소를 추가한 뒤 메뉴의 GitHub 연결에서 다시 저장해 주세요."));
+  if(acc!=="ok")tLog.appendChild(el("p","ln sys",acc==="unknown"?"대화 저장소에 연결하는 중이에요…":"아직 대화를 보낼 수 없어요. 이 기기의 GitHub 토큰이 quest-world-data 저장소를 읽고 쓸 수 있어야 해요. 토큰에 그 저장소를 추가하면 1분 안에 저절로 연결돼요."));
   else if(!log.length)tLog.appendChild(el("p","ln sys","아직 나눈 말이 없어요. 아래에 쓰고 보내면 "+TK.name+"에게 전달돼요. 프로젝트가 깨어나 읽을 때까지 조금 걸릴 수 있어요."));
   log.forEach(function(m){
     var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
