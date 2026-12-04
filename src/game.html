@@ -118,6 +118,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln.u b{color:#3f74c9}
 .ln.sys{color:var(--line)}
 .ln small{color:var(--line);font-size:.8em}
+.ln button.chip{display:inline-block;background:var(--ink-2);color:#fff;text-decoration:none;padding:.1em .6em;margin:.25em .4em 0 0;border:.1em solid var(--ink)}
+.ln button.chip:hover{background:var(--line)}
+/* The in-game monitor: a chunky old screen that pops up over the conversation to show a picture, a video or a page. */
+#mon{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,16,32,.82);padding:.6em}
+#mon[hidden]{display:none}
+#monCase{width:min(100%,46em);height:min(86%,34em);display:flex;flex-direction:column;background:#c9c2ae;border:.2em solid var(--ink);box-shadow:inset 0 0 0 .15em #f6ecd2,inset 0 0 0 .3em #8f8a78,.3em .3em 0 var(--ink);padding:.5em .6em .3em;border-radius:.5em}
+#monBar{display:flex;justify-content:space-between;align-items:center;gap:.5em;font-size:.6em;line-height:1.6;color:var(--ink-2);padding:0 .2em .3em}
+#monTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#monBar button{background:var(--ink-2);color:#fff;border:0;padding:.1em .7em}
+#monScreen{flex:1;min-height:0;background:#0f1020;border:.2em solid var(--ink);box-shadow:inset 0 0 0 .12em #2a2440;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative}
+#monScreen img,#monScreen video{max-width:100%;max-height:100%;image-rendering:auto}
+#monScreen audio{width:90%}
+#monScreen iframe{width:100%;height:100%;border:0;background:#fff}
+#monScreen p{color:#9bd9ff;font-size:.6em;line-height:1.7;padding:1em;text-align:center;margin:0}
+#monFoot{display:flex;align-items:center;gap:.3em;padding:.3em .2em 0;font-size:.45em;color:#6b6756}
+#monFoot i{width:.9em;height:.9em;background:#2f8a45;border:.15em solid var(--ink)}
+#monFoot i+i{background:#ffcf3f}#monFoot i+i+i{background:#e8604f}
+#monFoot span{margin-left:auto;letter-spacing:.1em}
+#monStand{width:9em;height:.9em;background:#8f8a78;border:.2em solid var(--ink);border-top:0}
+@media (max-width:700px){#monBar{font-size:.8em}#monFoot{font-size:.6em}#monCase{height:min(80%,34em)}}
 .ln img,.ln video{display:block;max-width:100%;max-height:60vh;margin:.3em 0;image-rendering:auto;background:#000}
 .ln audio{display:block;width:100%;margin:.3em 0}
 .ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
@@ -147,6 +167,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요. 캡처한 그림은 붙여 넣으면 올라가요."></textarea>
     <div class="keys"><span id="tKeys"></span><span><button id="tFile" type="button" tabindex="-1">파일</button> <button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">닫기</button></span></div>
     <input id="tPick" type="file" hidden>
+  </section>
+
+  <section id="mon" aria-label="모니터" hidden>
+    <div id="monCase">
+      <div id="monBar"><span id="monTitle"></span><span><button id="monOut" type="button" tabindex="-1">새 창</button> <button id="monX" type="button" tabindex="-1">닫기</button></span></div>
+      <div id="monScreen"></div>
+      <div id="monFoot"><i></i><i></i><i></i><span>PLNT-VISION</span></div>
+    </div>
+    <div id="monStand"></div>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -857,21 +886,42 @@ function mediaEl(path,name){
   CHAT.fileUrl(path).then(function(url){
     box.textContent="";var m;
     if(kind==="file"){m=el("button",null,"받기: "+(name||path.split("/").pop()));m.type="button";m.tabIndex=-1;m.addEventListener("click",function(){var a=document.createElement("a");a.href=url;a.download=name||path.split("/").pop();document.body.appendChild(a);a.click();a.remove()});box.appendChild(document.createTextNode("\n"))}
-    else{m=document.createElement(kind);m.src=url;if(kind==="img"){m.alt=name||"결과물";m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}}
+    else{m=document.createElement(kind);m.src=url;if(kind==="img"){m.alt=name||"결과물";m.style.cursor="zoom-in";m.addEventListener("click",function(){openMon(url,name||"그림","img","")});m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}}
     box.appendChild(m);if(name&&kind!=="file")box.appendChild(el("small",null,name));
   },function(){box.textContent="";box.appendChild(el("small",null,"\n"+(name||"파일")+"을 불러오지 못했어요."));delete mediaEls[path]});
   return box;
 }
+var monEl=document.getElementById("mon"),monScreen=document.getElementById("monScreen"),monTitle=document.getElementById("monTitle"),monUrl="";
+function kindOf(u){var ext=((String(u).split(/[?#]/)[0].split(".").pop())||"").toLowerCase();return/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg|aac|flac)$/.test(ext)?"audio":"page"}
+function openMon(src,title,kind,outUrl){
+  monUrl=outUrl||"";document.getElementById("monOut").hidden=!monUrl;
+  monTitle.textContent=title||"";monScreen.textContent="";
+  var m;
+  if(kind==="page"){
+    m=document.createElement("iframe");m.src=src;m.referrerPolicy="no-referrer";m.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups");
+    var note=el("p",null,"화면이 비어 있으면 이 사이트가 다른 화면 안에서 열리는 걸 막은 거예요. 위의 「새 창」을 눌러 주세요.");note.style.position="absolute";note.style.inset="0";note.style.display="flex";note.style.alignItems="center";note.style.justifyContent="center";monScreen.appendChild(note);
+    m.style.position="relative";
+  }else{
+    m=document.createElement(kind);m.src=src;m.referrerPolicy="no-referrer";
+    if(kind==="img")m.alt=title||"결과물";else{m.controls=true;m.autoplay=true;if(kind==="video")m.playsInline=true}
+    m.addEventListener("error",function(){monScreen.textContent="";monScreen.appendChild(el("p",null,"이 화면에서는 열리지 않아요. 위의 「새 창」을 눌러 주세요."))});
+  }
+  monScreen.appendChild(m);monEl.hidden=false;sfx.talk();
+}
+function closeMon(){if(monEl.hidden)return false;monEl.hidden=true;monScreen.textContent="";sfx.cancel();return true}
+document.getElementById("monX").addEventListener("click",closeMon);
+document.getElementById("monOut").addEventListener("click",function(){if(monUrl)openLink(monUrl)});
+monEl.addEventListener("click",function(e){if(e.target===monEl)closeMon()});
+window.addEventListener("keydown",function(e){if(!monEl.hidden&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeMon()}},true);
 /* A web address in what a character says becomes something to look at or a button to open, never a wall of letters. */
 var urlEls={};
 function urlEl(url){
   if(urlEls[url])return urlEls[url];
-  var box=document.createElement("span"),ext=((url.split(/[?#]/)[0].split(".").pop())||"").toLowerCase(),kind=/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg)$/.test(ext)?"audio":"";
-  function linkBtn(t){var b=el("button",null,t);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(url)});return b}
-  if(kind){var m=document.createElement(kind);m.src=url;m.referrerPolicy="no-referrer";if(kind==="img"){m.alt="결과물";m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}
-    m.addEventListener("error",function(){m.remove()});box.appendChild(m);box.appendChild(linkBtn("크게 열기"))}
-  else{var host="";try{host=new URL(url).hostname.replace(/^www\./,"")}catch(e){}box.appendChild(document.createTextNode("\n"));box.appendChild(linkBtn("열기: "+(host||"링크")))}
-  urlEls[url]=box;return box;
+  var kind=kindOf(url),host="";try{host=new URL(url).hostname.replace(/^www\./,"")}catch(e){}
+  var label=kind==="img"?"그림 보기":kind==="video"?"영상 보기":kind==="audio"?"소리 듣기":"열기: "+(host||"링크");
+  var b=el("button","chip","▣ "+label);b.type="button";b.tabIndex=-1;b.title=url;
+  b.addEventListener("click",function(){openMon(url,label+(host&&kind!=="page"?" · "+host:""),kind,url)});
+  urlEls[url]=b;return b;
 }
 function okPath(p){return/^files\/[^\s?#\]]+$/.test(p)&&p.indexOf("..")<0}
 function renderTalk(jump){
@@ -886,6 +936,7 @@ function renderTalk(jump){
     var shows=[],body=m.text.replace(/\[\[show:([^\]]+)\]\]/g,function(_,pth){pth=pth.trim();if(okPath(pth)&&shows.indexOf(pth)<0)shows.push(pth);return""}).trim();
     var urls=[];body=body.replace(/https:\/\/[^\s"'<>)\]]+/g,function(u){u=u.replace(/[.,!?。]+$/,"");if(urls.indexOf(u)<0&&urls.length<4)urls.push(u);return""}).replace(/[ \t]{2,}/g," ").trim();
     p.appendChild(document.createTextNode("\n"+body));
+    if(urls.length)p.appendChild(document.createTextNode("\n"));
     urls.forEach(function(u){p.appendChild(urlEl(u))});
     var labels={};CHAT.media(TK.q.id).forEach(function(x){labels[x.path]=x.label});
     shows.forEach(function(pth){p.appendChild(mediaEl(pth,labels[pth]||""))});
