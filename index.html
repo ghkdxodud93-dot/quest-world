@@ -161,7 +161,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 window.PLNT_OFFLINE=true;
 (function(){
   var REPO="ghkdxodud93-dot/quest-world",API="https://api.github.com/repos/"+REPO,FILE=API+"/contents/quests.json",KEY="plnt-quest-gh1",TKEY="plnt-quest-gh-token";
-  var SEED={"v": "2026-12-04T06:20:00Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 0, "chapters": [{"title": "수정본 확인", "todo": "MV 프로젝트의 sorry 스레드에 올라온 수정본을 보고 확인하기"}], "report": "합본 v24까지 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "수정본 확인", "todo": "MV 프로젝트의 下雨 스레드에 올라온 수정본을 보고 확인하기"}], "report": "미국 여행 버전 v3 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "최종 데이터 전달", "todo": "직접 믹스·마스터해서 최종 데이터를 만들고 BEATSTARS 프로젝트에 전달하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 0, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에 올라온 가사를 읽고 확인하기"}]}}},st=null,subs=[],busy=false,token="";
+  var SEED={"v": "2026-12-04T10:16:40.126Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}], "report": "합본 v24까지 편집 진행, 새 시나리오와 사용자 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T10:16:38.231Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T07:34:27.831Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 1, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 승인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드에서 AI 캐릭터 시트 생성 크레딧 견적을 보고 '기본' 또는 '룩 포함'으로 답하기"}], "report": "Luv Song 2 믹스·마스터는 직접 진행 중. ONDAB 레퍼런스 분석과 AI 캐릭터 기획서 v1이 끝나 캐릭터 시트 생성 승인을 기다리는 중.", "reportAt": "2026-12-04T06:54:57Z", "checkedAt": "2026-12-04T07:34:00.126Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}}},st=null,subs=[],busy=false,token="";
   try{token=localStorage.getItem(TKEY)||""}catch(e){}
   try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
   if(!st)st={v:SEED.v,q:SEED.q,queue:[]};
@@ -274,6 +274,14 @@ function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),12741
 function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=7&&Math.abs(y-t.cy)<=6)return t}return null}
 
 /* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
+var worldNpcs={},SPOTS=[[-3,1],[3,1],[-2,3],[3,3],[-4,0],[5,0]];
+var TLOOKS=[
+  {i:"#ffffff",k:"#ff9bc0",d:"#8fa3b0",s:"#f2c9a0",h:"#e8604f",H:"#5f3b20",q:"#5f3b20",c:"#f6ecd2",t:"#e8604f",l:"#4b4868",b:"#2a2440",e:"#2a2440"},
+  {i:"#9bd9ff",k:"#ff9bc0",d:"#3f74c9",s:"#f6ecd2",h:"#3f74c9",H:"#2a2440",q:"#2a2440",c:"#9bd9ff",t:"#ffffff",l:"#2a2440",b:"#5f3b20",e:"#2a2440"},
+  {i:"#a8dc7a",k:"#c99a5b",d:"#2f8a45",s:"#c99a5b",h:"#63b455",H:"#2a2440",q:"#2a2440",c:"#a8dc7a",t:"#ffcf3f",l:"#5f3b20",b:"#2a2440",e:"#0f1020"},
+  {i:"#ffffff",k:"#ff9bc0",d:"#7d79a8",s:"#f2c9a0",h:"#ffcf3f",H:"#c99a5b",q:"#c99a5b",c:"#ff9bc0",t:"#ffffff",l:"#7a4df0",b:"#ffffff",e:"#2a2440"},
+  {i:"#7d79a8",k:"#ff9bc0",d:"#2a2440",s:"#f6ecd2",h:"#4b4868",H:"#4b4868",q:"#4b4868",c:"#1fa6a0",t:"#ffffff",l:"#2a2440",b:"#e8604f",e:"#2a2440"}
+];
 var map=[],imap=[];
 function buildWorld(specs){
   makeTowns(specs);
@@ -319,7 +327,7 @@ function tile(x,y){return S.kind==="world"?map[y][x]:imap[y][x]}
 function npcHere(x,y){return S.kind==="in"&&x===4&&y===2?S.town:null}
 function walkable(x,y){
   if(x<0||y<0||x>=sw()||y>=sh())return false;var t=tile(x,y);
-  if(S.kind==="world")return t===0||t===1||t===6;
+  if(S.kind==="world")return(t===0||t===1||t===6)&&!worldNpcs[x+","+y];
   return(t===10||t===8)&&!npcHere(x,y);
 }
 function place(x,y,dir){P.tx=x;P.ty=y;P.px=x*T;P.py=y*T;P.dir=dir;P.moving=false}
@@ -533,6 +541,14 @@ function frame(time){
         var m=map[y][x];
         if(m===2)drawTree(x*T-camX,y*T-camY,x,y);
         else if(m===5){var st=townAt(x,y);drawSign(x*T-camX,y*T-camY,st?st.color:"#ffffff")}
+        var wn=worldNpcs[x+","+y];
+        if(wn){
+          var wd=(Math.abs(P.tx-x)+Math.abs(P.ty-y)===1)?(P.tx<x?"left":P.tx>x?"right":P.ty<y?"up":"down"):"down";
+          drawChar(x*T-camX,y*T-camY-3,wd,0,wn.look);
+          if(wn.thread.status!=="idle"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
+            R(wx-1,wy-1,10,9,"#2a2440");R(wx,wy,8,7,wait?"#ffcf3f":"#ffffff");
+            if(wait){R(wx+3,wy+1,2,3,"#2a2440");R(wx+3,wy+5,2,1,"#2a2440")}else{R(wx+1,wy+3,1,1,"#2a2440");R(wx+3,wy+3,1,1,"#2a2440");R(wx+5,wy+3,1,1,"#2a2440")}}
+        }
       }
       if(Math.ceil(P.py/T)===y)drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
     }
@@ -716,6 +732,17 @@ function closeDlg(){dlg.hidden=true;dlgOpen=false;clearInterval(typer);typing=fa
 function talk(){
   var k,d;
   for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showQuest(n,false);return}}
+  if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showThread(w);return}}
+}
+function openLink(url){var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+function linkBtns(links){links.forEach(function(l){btn("열기: "+l.label,function(){openLink(l.url)})})}
+function showThread(w){
+  var th=w.thread,q=bySlot[w.town.slot];
+  dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
+  dName.textContent=th.npc||th.name;
+  dChap.textContent=th.name+" · "+(th.status==="working"?"작업 중":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
+  say(th.summary||"아직 전할 소식이 없어.");
+  linkBtns(th.links);btn("닫기",closeDlg);markBtn();
 }
 function showQuest(t,justCleared){
   var q=bySlot[t.slot];
@@ -726,7 +753,7 @@ function showQuest(t,justCleared){
   if(cur>=n){
     dChap.textContent=q.name+" · 지금 할 일 없음";
     say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+"지금은 네가 할 일이 없어. 프로젝트가 작업 중이야. 확인할 게 생기면 여기에 퀘스트로 뜰 거야."+(q.report?"\n보고: "+q.report:""));
-    btn("알겠어요",closeDlg);
+    btn("알겠어요",closeDlg);linkBtns(q.links);
     if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
     markBtn();return;
   }
@@ -735,6 +762,7 @@ function showQuest(t,justCleared){
   say((justCleared?"확인했어! 다음 할 일이 있어.\n":"")+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
   btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
   btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  linkBtns(ch.links.concat(q.links).slice(0,4));
   if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
   markBtn();
 }
@@ -818,12 +846,20 @@ renderLog();renderMenu();
 
 /* ---------- data ---------- */
 var timer=setTimeout(function(){if(status==="loading"){status="error";renderLog()}},10000);
+function cleanLinks(a,max){
+  return(Array.isArray(a)?a:[]).filter(function(l){return l&&typeof l==="object"&&/^https:\/\/[^\s"'<>]+$/.test(String(l.url||""))}).slice(0,max).map(function(l){return{label:String(l.label||"링크").slice(0,30),url:String(l.url)}});
+}
+function cleanThreads(a){
+  return(Array.isArray(a)?a:[]).filter(function(t){return t&&typeof t==="object"&&t.name}).slice(0,6).map(function(t){
+    return{name:String(t.name).slice(0,40),npc:String(t.npc||"").slice(0,20),status:t.status==="working"||t.status==="waiting"?t.status:"idle",summary:String(t.summary||"").slice(0,400),updatedAt:String(t.updatedAt||""),links:cleanLinks(t.links,4)};
+  });
+}
 function take(snap){
   var arr=[];
   snap.docs.forEach(function(d){
     var v=d.data()||{};
-    var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||"")}}):[];
-    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||""),links:cleanLinks(c.links,3)}}):[];
+    arr.push({threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
   arr=arr.filter(function(q){return q.slot>=0&&q.slot<40&&q.slot===Math.floor(q.slot)});
@@ -839,6 +875,9 @@ function take(snap){
     if(mapIdx>=TOWNS.length)mapIdx=0;
   }
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
+  worldNpcs={};
+  arr.forEach(function(q){var t=TOWNS[q.slot];if(!t)return;q.threads.forEach(function(th,i){var o=SPOTS[i];worldNpcs[(t.cx+o[0])+","+(t.cy+o[1])]={town:t,thread:th,look:TLOOKS[(q.slot+i)%TLOOKS.length]}})});
+  var here=worldNpcs[P.tx+","+P.ty];if(S.kind==="world"&&here)place(here.town.cx,here.town.cy+2,"down");
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
   renderLog();applyHash();
 }

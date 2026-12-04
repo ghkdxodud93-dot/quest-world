@@ -1,4 +1,4 @@
-# 퀘스트 월드 연동 규칙 (코디네이터용) v6
+# 퀘스트 월드 연동 규칙 (코디네이터용) v7
 
 이 문서는 사용자(PLNT)가 정한 연동 규칙이다. 사용자가 이 규칙을 따르라고 직접 말한 프로젝트에서만 적용한다.
 
@@ -8,7 +8,7 @@
 - 게임 주소: https://ghkdxodud93-dot.github.io/quest-world/
 - 상태 파일: 저장소 `ghkdxodud93-dot/quest-world`, `main` 브랜치의 `quests.json`
 - 읽기 전용 주소: https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/main/quests.json
-- 구조: `{"v": 마지막 수정 시각(UTC ISO), "q": {키: {slot, name, town, npc, intro, current, chapters:[{title, todo}], report, reportAt, gameEvents, gameEventsSeenAt}}}`
+- 구조: `{"v": 마지막 수정 시각(UTC ISO), "q": {키: {slot, name, town, npc, intro, current, chapters:[{title, todo, links}], report, reportAt, links, threads, gameEvents, gameEventsSeenAt}}}`
 
 키 (이 프로젝트/스레드에 해당하는 것만 다룬다. 불분명하면 사용자에게 묻는다)
 - ashh - sorry MV → `sorry-mv`
@@ -62,6 +62,21 @@
   - 그 항목이 이미 닫혀 있었거나 지금 상황과 맞지 않으면(사용자가 오래된 퀘스트를 치우려고 누른 것일 수 있다) 아무것도 실행하지 않는다.
 - 답변에 "게임에서 수정본 확인 완료, 다음 단계 진행"처럼 한 줄로 알린다.
 - 처리한 뒤 `gameEventsSeenAt`을 현재 시각(ISO)으로 저장한다.
+
+## 스레드와 링크 (v7에서 추가)
+게임에서 각 프로젝트는 마을이고, 코디네이터는 건물 안의 NPC, 각 스레드는 마을 광장에 서 있는 NPC다. 사용자가 스레드 NPC에게 말을 걸면 그 스레드의 최근 상황을 읽고 링크를 열 수 있다.
+
+- `threads`: 이 프로젝트의 스레드 목록. 최근에 움직인 순서로 최대 6개.
+  - `name`: 스레드 이름
+  - `npc`: 인물 이름 (생략 가능)
+  - `status`: `"working"`(작업 중), `"waiting"`(사용자의 답을 기다리는 중), `"idle"`(쉬는 중)
+  - `summary`: 그 스레드의 최근 대화 요약 두세 문장. 사용자가 마지막으로 요청한 것, 지금 상태, 다음에 할 일.
+  - `updatedAt`: 현재 시각(ISO)
+  - `links`: `[{label, url}]`, 최대 4개
+- `links`(프로젝트 전체)와 퀘스트 항목의 `links`: `[{label, url}]`. 사용자가 확인해야 하는 결과물은 그 퀘스트 항목의 `links`에 넣는다.
+- 링크는 `https://`로 시작하는 주소만 넣는다. 게임은 사용자의 컴퓨터에 있는 파일 경로를 열 수 없다. 결과물이 파일뿐이면, 공유 링크(드라이브, artifact, 영상 주소 등)가 있을 때만 넣는다.
+- 작업을 시작할 때와 마칠 때 `threads`의 `status`와 `summary`도 함께 고친다.
+- 공개 저장소다. 요약에는 대화 원문을 옮기지 말고, 이름·연락처·금액·비공개 주소 같은 내용을 넣지 않는다.
 
 ## C. 보고
 - 작업을 한 번 마칠 때마다 `report`에 지금 상황을 한두 문장으로 쓴다(무엇을 했고 다음은 무엇인지). `reportAt`에 현재 시각(ISO)을 쓴다.
