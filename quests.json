@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:57:00Z",
+ "v": "2026-12-04T14:01:04Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -7,7 +7,7 @@
    "town": "쏘리 스튜디오 마을",
    "npc": "미안 감독",
    "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.",
-   "current": 6,
+   "current": 7,
    "chapters": [
     {
      "title": "합본 v24 확인",
@@ -72,8 +72,8 @@
      ]
     }
    ],
-   "report": "후보 B를 주유소 컷 앞에 넣기로 했어요. Kling 1080p 4초(15크레딧) 생성 승인을 기다려요.",
-   "reportAt": "2026-12-04T13:57:00Z",
+   "report": "작업 중: 주유소 앞 지나가는 컷(후보 B) 영상 생성 중",
+   "reportAt": "2026-12-04T14:01:04Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -120,15 +120,15 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "waiting",
+   "status": "working",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "waiting",
+     "status": "working",
      "activity": "render",
-     "summary": "사용자가 후보 B(36번 주유소 앞 지나가기)를 골라 이미 있는 주유소 컷 앞에 넣기로 했다. Kling 1080p 4초(15크레딧) 생성 승인과 비는 17초 자리 처리 방법을 묻는 중.",
-     "updatedAt": "2026-12-04T13:57:00Z",
+     "summary": "사용자가 후보 B(주유소 앞 지나가기)를 승인해서 Kling 1080p 4초로 생성 중. 나오면 보여 주고 이미 있는 주유소 컷 앞에 넣는다.",
+     "updatedAt": "2026-12-04T14:01:04Z",
      "links": [
       {
        "label": "후보 B 주유소",
