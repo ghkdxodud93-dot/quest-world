@@ -661,6 +661,7 @@ var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","o
 function menuItems(){
   var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
   if(window.PLNT_OFFLINE)a.push({l:"GitHub 연결",i:0,f:function(){setMode(null);openToken()}});
+  if(window.PLNT_AI)a.push({l:"Claude 키 연결",i:0,f:function(){setMode(null);openAiKey()}});
   a.push({l:"닫기",i:3,f:function(){sfx.cancel();setMode(null)}});return a;
 }
 function renderMenu(){
@@ -788,11 +789,22 @@ function poke(q,text){
 function party(){sfx.clear();if(!reduce)for(var i=0;i<40;i++)confetti.push({x:VW/2,y:VH/2-10,vx:(Math.random()-.5)*3,vy:-Math.random()*2.5-.5,life:50+Math.random()*30,c:["#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#ffffff"][i%5]})}
 function tokenState(){var x=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE():{token:false,pending:0};return(x.token?"지금 상태: 연결됨":"지금 상태: 연결 안 됨")+(x.pending?" · 전달 대기 "+x.pending+"건":"")}
 function openToken(){
-  sharing=true;eTitle.textContent="GitHub 연결";eSaveBtn.textContent="저장";eKeys.textContent="Enter 저장 · Esc 닫기";
+  editKind="gh";sharing=true;eTitle.textContent="GitHub 연결";eSaveBtn.textContent="저장";eKeys.textContent="Enter 저장 · Esc 닫기";
   eHelp.textContent="게임에서 체크한 내용을 코디네이터에게 전달하려면 이 기기에 GitHub 토큰을 한 번 넣어야 해요. 토큰은 이 기기에만 저장돼요. "+tokenState();
   eIn.value="";eIn.placeholder="github_pat_로 시작하는 토큰을 붙여 넣으세요";setMode("edit");eIn.focus();
 }
+var editKind="gh";
+function openAiKey(){
+  editKind="ai";eTitle.textContent="Claude 키 연결";eSaveBtn.textContent="저장";eKeys.textContent="Enter 저장 · Esc 닫기";
+  eHelp.textContent="NPC가 바로 답하게 하려면 Claude API 키를 한 번 넣어야 해요. 키는 이 기기에만 저장되고, 대화할 때 Claude에만 보내요. 쓴 만큼 API 요금이 나와요. 지금 상태: "+(window.PLNT_AI.has()?"연결됨 (비우고 저장하면 끊어요)":"연결 안 됨");
+  eIn.value="";eIn.placeholder="sk-ant-로 시작하는 키를 붙여 넣으세요";setMode("edit");eIn.focus();
+}
 function saveEdit(){
+  if(editKind==="ai"){
+    var k=eIn.value.trim();eIn.value="";
+    if(k&&!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(k)){eTitle.textContent="키 모양이 맞지 않아요. sk-ant-로 시작하는 키를 다시 붙여 넣어 주세요.";return}
+    window.PLNT_AI.set(k);editKind="gh";sfx.clear();setMode(null);eIn.blur();banner(k?"Claude 키를 저장했어요. NPC에게 말을 걸어 보세요.":"Claude 키 연결을 끊었어요.");return;
+  }
   if(!window.PLNT_SET_TOKEN)return;
   var t=eIn.value.trim();if(!t){eTitle.textContent="토큰을 붙여 넣은 뒤 저장해 주세요.";return}
   eTitle.textContent="확인하는 중…";
@@ -832,7 +844,7 @@ function openTalk(q,who,name){
   if(CHAT.access()==="ok"&&!matchMedia("(pointer:coarse)").matches)tIn.focus();
   CHAT.sync();
 }
-function closeTalk(){TK=null;setMode(null);tIn.blur();fitTalk()}
+function closeTalk(){TK=null;tStream=null;setMode(null);tIn.blur();fitTalk()}
 function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
 function renderTalk(jump){
   if(!TK)return;
@@ -842,12 +854,13 @@ function renderTalk(jump){
   else if(!log.length)tLog.appendChild(el("p","ln sys","아직 나눈 말이 없어요. 아래에 쓰고 보내면 "+TK.name+"에게 전달돼요. 프로젝트가 깨어나 읽을 때까지 조금 걸릴 수 있어요."));
   log.forEach(function(m){
     var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
-    p.appendChild(el("small",null,clock(m.at)+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
+    p.appendChild(el("small",null,clock(m.at)+(m.ai?" · 바로 답":"")+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
     p.appendChild(document.createTextNode("\n"+m.text));
     (m.files||[]).forEach(function(f){p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
     cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
     tLog.appendChild(p);if(!m.me)last=m.at;
   });
+  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream||"…")));tLog.appendChild(sp)}
   if(tFiles.length)tLog.appendChild(el("p","ln sys","보낼 첨부: "+tFiles.map(function(f){return f.name}).join(", ")));
   if(last)CHAT.markRead(TK.q.id,TK.who,last);
   var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
@@ -859,6 +872,25 @@ function sendTalk(){
   var text=tIn.value.trim();if(!text&&!tFiles.length)return;
   var files=tFiles;tFiles=[];tIn.value="";sfx.talk();
   CHAT.send(TK.q.id,TK.who,text||"파일을 보냈어.",files);renderTalk(true);
+  askNow();
+}
+/* The character answers right away from what the game already knows; the real project still gets the message and does the work. */
+var AI=window.PLNT_AI||null,tStream=null;
+function askNow(){
+  if(!AI||!AI.has()||!TK||tStream!==null)return;
+  var q=TK.q,who=TK.who,tk=TK,th=null;q.threads.forEach(function(t){if(t.name===who)th=t});
+  var ch=q.chapters[q.current],facts=["프로젝트: "+q.name,"최근 보고: "+(q.report||"없음"),"상태: "+(working(q)?"프로젝트가 작업 중":ch?"사용자 차례":"할 일 없음")];
+  if(ch)facts.push("사용자가 지금 할 일: "+ch.title+" - "+ch.todo);
+  q.threads.forEach(function(t){facts.push("스레드 「"+t.name+"」("+(t.status==="working"?"작업 중":t.status==="waiting"?"사용자 답 대기":"쉬는 중")+"): "+t.summary)});
+  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
+  var msgs=[];chatOf(q,who).slice(-14).forEach(function(m){var r=m.me?"user":"assistant",t=m.text+((m.files||[]).length?"\n(첨부: "+m.files.map(function(f){return f.name}).join(", ")+")":"");if(msgs.length&&msgs[msgs.length-1].role===r)msgs[msgs.length-1].content+="\n"+t;else msgs.push({role:r,content:t})});
+  while(msgs.length&&msgs[0].role!=="user")msgs.shift();
+  if(!msgs.length||msgs[msgs.length-1].role!=="user")return;
+  tStream="";renderTalk(true);
+  AI.ask(q.id,who,sys,msgs,function(t){tStream=t;if(TK===tk)renderTalk()}).then(function(){tStream=null;if(TK===tk)renderTalk(true)},function(e){
+    tStream=null;if(TK===tk)renderTalk();
+    banner(e&&e.auth?"Claude 키가 맞지 않거나 쓸 수 없어요. 메뉴의 Claude 키 연결을 확인해 주세요.":e&&e.busy?"Claude가 지금 바빠요. 잠시 뒤 다시 보내 주세요.":"바로 답을 받지 못했어요. 보낸 말은 프로젝트에 전달돼요.");
+  });
 }
 function talkKey(e){
   if(e.isComposing||e.keyCode===229)return;

@@ -84,7 +84,7 @@ window.PLNT_OFFLINE=true;
   var DAPI="https://api.github.com/repos/ghkdxodud93-dot/quest-world-data",CKEY="plnt-quest-chat1",ch=null,csubs=[],cbusy=false,cAccess="unknown",cTimer=null;
   try{ch=JSON.parse(localStorage.getItem(CKEY)||"null")}catch(e){}
   if(!ch||typeof ch!=="object")ch={};
-  ch.out=Array.isArray(ch.out)?ch.out:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
   function csave(){try{localStorage.setItem(CKEY,JSON.stringify(ch))}catch(e){}}
   function cemit(){csubs.forEach(function(cb){try{cb()}catch(e){}})}
   function wait(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -152,6 +152,7 @@ window.PLNT_OFFLINE=true;
       ((ch.inbox[key]||{}).m||[]).forEach(function(m){a.push({me:true,at:String(m.at||""),who:String(m.to||""),text:String(m.text||""),files:Array.isArray(m.files)?m.files:[],state:String(m.at||"")<=seen?"seen":"sent"})});
       ch.out.forEach(function(m){if(m.key===key)a.push({me:true,at:m.at,who:m.to||"",text:m.text,files:m.files||[],state:"queued"})});
       ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links})});
+      (ch.ai[key]||[]).forEach(function(m){a.push({me:false,ai:true,at:m.at,who:m.who||"",text:m.text})});
       a.sort(function(x,y){return x.at<y.at?-1:x.at>y.at?1:0});
       return a;
     },
@@ -172,6 +173,37 @@ window.PLNT_OFFLINE=true;
     },
     onChange:function(cb){csubs.push(cb)},
     sync:function(){return csync(false)}
+  };
+  /* ---- Instant answers: the game talks to Claude directly with the player's own API key, kept only on this device. ---- */
+  var AKEY="plnt-quest-ai-key",aiKey="";
+  try{aiKey=localStorage.getItem(AKEY)||""}catch(e){}
+  window.PLNT_AI={
+    has:function(){return!!aiKey},
+    set:function(k){aiKey=String(k||"").trim();try{if(aiKey)localStorage.setItem(AKEY,aiKey);else localStorage.removeItem(AKEY)}catch(e){}},
+    /* Streams one reply. onText gets the text so far. The finished reply is kept with this device's conversation. */
+    ask:function(key,who,system,msgs,onText){
+      return fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":aiKey,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:500,stream:true,system:system,messages:msgs})}).then(function(r){
+        if(r.status===401||r.status===403)throw{auth:true};
+        if(r.status===429||r.status===529)throw{busy:true};
+        if(!r.ok||!r.body)throw{};
+        var rd=r.body.getReader(),dec=new TextDecoder(),buf="",text="";
+        function pump(){return rd.read().then(function(x){
+          if(x.done)return;
+          buf+=dec.decode(x.value,{stream:true});
+          var lines=buf.split("\n");buf=lines.pop();
+          lines.forEach(function(l){
+            if(l.indexOf("data:")!==0)return;
+            try{var j=JSON.parse(l.slice(5));if(j.type==="content_block_delta"&&j.delta&&typeof j.delta.text==="string"){text+=j.delta.text;if(onText)onText(text)}}catch(e){}
+          });
+          return pump();
+        })}
+        return pump().then(function(){
+          text=text.trim();if(!text)throw{};
+          var list=ch.ai[key]=ch.ai[key]||[];list.push({at:new Date().toISOString(),who:who||"",text:text});ch.ai[key]=list.slice(-40);
+          csave();cemit();return text;
+        });
+      });
+    }
   };
   window.claude={use:function(n){return Promise.resolve(n==="db"?db:null)}};
   save();sync(false);csync(false);
