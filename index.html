@@ -76,8 +76,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .q .lbl{color:var(--red);font-size:.5em;line-height:1.6}
 .q .todo{margin:0;overflow-wrap:anywhere}
 .q.clear .lbl{color:var(--mint)}
+.q .rep{margin:.3em 0 0;font-size:.5em;line-height:1.6;color:var(--line);overflow-wrap:anywhere}
 #bookKeys{font-size:.5em;line-height:1.6;padding-top:.4em;color:var(--line)}
-@media (max-width:700px){.q .town,.q .lbl,#bookKeys{font-size:.75em}}
+@media (max-width:700px){.q .town,.q .lbl,.q .rep,#bookKeys{font-size:.75em}}
 </style>
   <div id="menu" class="box" role="menu" hidden></div>
   <div id="mapInfo" class="box" aria-live="polite" hidden><div id="mapName"></div><div id="mapKeys">방향키로 마을 고르기 · 선택하면 이동 · 취소로 닫기</div></div>
@@ -127,19 +128,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:700px){#tLog,#tIn,#eIn{font-size:.9em}.keys,#eHelp{font-size:.75em}}
 .typing #touch,.typing #hud{display:none!important}
 </style>
-  <section id="talk" class="box" aria-label="NPC와 대화" hidden>
-    <h2 id="tTitle"></h2>
-    <div id="tLog" aria-live="polite"></div>
-    <label for="tIn" hidden>보낼 말</label>
-    <textarea id="tIn" rows="2" placeholder="여기에 할 말이나 시킬 일을 적어요"></textarea>
-    <div class="keys"><span>Enter 보내기 · Shift+Enter 줄바꿈 · Esc 나가기 · PageUp/PageDown 스크롤</span><span><button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">나가기</button></span></div>
-  </section>
   <section id="edit" class="box" aria-label="프로젝트 지시 수정" hidden>
     <h2 id="eTitle"></h2>
-    <p id="eHelp">이 프로젝트에서 NPC가 항상 지켜야 할 지시를 적어요. 대화할 때마다 함께 전달돼요.</p>
-    <label for="eIn" hidden>프로젝트 지시</label>
-    <textarea id="eIn"></textarea>
-    <div class="keys"><span id="eKeys">Ctrl+Enter 저장 · Esc 취소</span><span><button id="eSave" type="button" tabindex="-1">저장</button> <button id="eClose" type="button" tabindex="-1">취소</button></span></div>
+    <p id="eHelp"></p>
+    <label for="eIn" hidden>진행 상황</label>
+    <textarea id="eIn" readonly></textarea>
+    <div class="keys"><span id="eKeys"></span><span><button id="eSave" type="button" tabindex="-1">저장</button> <button id="eClose" type="button" tabindex="-1">취소</button></span></div>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -544,7 +538,7 @@ var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up
 function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
 function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
 function press(k){
-  if(mode==="talk"||mode==="edit")return true;
+  if(mode==="edit")return true;
   if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
   if(dlgOpen){
     var bs=dBtns.querySelectorAll("button");
@@ -578,7 +572,7 @@ function press(k){
   return false;
 }
 window.addEventListener("keydown",function(e){
-  if(mode==="talk"||mode==="edit"){typingKey(e);return}
+  if(mode==="edit"){typingKey(e);return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.repeat&&!KEY[e.key]){e.preventDefault();return}
   if(e.repeat&&(dlgOpen||menuOpen)){e.preventDefault();return}
@@ -594,8 +588,8 @@ Array.prototype.forEach.call(document.querySelectorAll("#pad button"),function(b
 document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
 document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
 document.getElementById("mBtn").addEventListener("click",function(){press("q")});
-var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),talkEl=document.getElementById("talk"),editEl=document.getElementById("edit"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
-function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";talkEl.hidden=m!=="talk";editEl.hidden=m!=="edit";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="talk"||m==="edit");renderMenu();renderLog()}
+var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
+function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit");renderMenu();renderLog()}
 var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
 function menuItems(){
   var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
@@ -665,28 +659,26 @@ function showQuest(t,justCleared){
   var n=q.chapters.length,cur=q.current;
   if(cur>=n){
     dChap.textContent=q.name+" · 퀘스트 클리어";
-    say((justCleared?"마지막 챕터까지 끝냈어! ":"")+"모든 챕터를 마쳤어. 정말 수고했어.");
+    say((justCleared?"마지막 챕터까지 끝냈어! ":"")+"모든 챕터를 마쳤어. 정말 수고했어."+(q.report?"\n보고: "+q.report:""));
     btn("알겠어요",closeDlg);
-    if(!window.PLNT_OFFLINE)btn("이야기하기",function(){openTalk(t)});
-    if(!window.PLNT_OFFLINE)btn("지시 수정",function(){openEdit(t)});
     if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
     markBtn();return;
   }
   var ch=q.chapters[cur];
   dChap.textContent="챕터 "+(cur+1)+"/"+n+" · "+(ch.title||"");
-  say((justCleared?"챕터 클리어! 다음으로 가자.\n":(cur===0&&q.intro?q.intro+"\n":""))+"지금 할 일: "+(ch.todo||""));
-  if(!window.PLNT_OFFLINE)btn("이야기하기",function(){openTalk(t)});
+  say((justCleared?"챕터 클리어! 다음으로 가자.\n":(cur===0&&q.intro?q.intro+"\n":""))+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
   btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
   btn("아직이에요",function(){sfx.cancel();closeDlg()});
-  if(!window.PLNT_OFFLINE)btn("지시 수정",function(){openEdit(t)});
   if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
   markBtn();
 }
 function setCurrent(q,val,t,celebrate){
   if(busy||!db)return;
   busy=true;Array.prototype.forEach.call(dBtns.querySelectorAll("button"),function(b){b.disabled=true});
-  db.doc("quests/"+q.id).update({current:val,checkedAt:new Date().toISOString()}).then(function(){
-    busy=false;q.current=val;
+  var up=val>q.current,ci=up?q.current:val,ev=q.gameEvents.slice(-9),now=new Date().toISOString();
+  ev.push({at:now,type:up?"done":"undo",chapter:ci+1,title:(q.chapters[ci]||{}).title||""});
+  db.doc("quests/"+q.id).update({current:val,checkedAt:now,gameEvents:ev}).then(function(){
+    busy=false;q.current=val;q.gameEvents=ev;
     if(celebrate)party();
     renderLog();showQuest(t,!!celebrate);
   },function(){
@@ -694,95 +686,11 @@ function setCurrent(q,val,t,celebrate){
   });
 }
 
-/* ---------- talking with the NPC (Claude) ---------- */
-var sample=null,toolsOK=false,chat={q:null,t:null,msgs:[],busy:false,ctl:null,bubble:null};
-var tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),eTitle=document.getElementById("eTitle"),eIn=document.getElementById("eIn");
+/* ---------- celebration, and the offline "send to online" screen ---------- */
+var eTitle=document.getElementById("eTitle"),eIn=document.getElementById("eIn"),sharing=false,eHelp=document.getElementById("eHelp"),eSaveBtn=document.getElementById("eSave"),eKeys=document.getElementById("eKeys");
 function party(){sfx.clear();if(!reduce)for(var i=0;i<40;i++)confetti.push({x:VW/2,y:VH/2-10,vx:(Math.random()-.5)*3,vy:-Math.random()*2.5-.5,life:50+Math.random()*30,c:["#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#ffffff"][i%5]})}
-function line(cls,who,text){
-  var p=document.createElement("p");p.className="ln "+cls;
-  if(who){var b=document.createElement("b");b.textContent=who+"  ";p.appendChild(b)}
-  var sp=document.createElement("span");sp.textContent=text;p.appendChild(sp);tLog.appendChild(p);tLog.scrollTop=tLog.scrollHeight;return sp;
-}
-function renderChat(){
-  var q=chat.q;tLog.textContent="";
-  if(!chat.msgs.length){
-    var n=q.chapters.length;
-    line("a",q.npc||"NPC",q.current<n?"무엇을 도와줄까? 지금 할 일은 「"+q.chapters[q.current].todo+"」야. 끝냈으면 끝냈다고 말해 줘. 내가 체크할게.":"이 프로젝트는 모든 챕터를 마쳤어. 더 할 이야기가 있으면 말해 줘.");
-  }
-  chat.msgs.forEach(function(m){line(m.r==="u"?"u":"a",m.r==="u"?"나":(q.npc||"NPC"),m.t)});
-  if(!sample)line("sys","","여기서는 Claude와 대화할 수 없어요. Claude에 로그인한 상태로 이 페이지를 열어 주세요.");
-}
-function openTalk(t){
-  var q=bySlot[t.slot];if(!q||!db)return;
-  closeDlg();chat.q=q;chat.t=t;chat.msgs=[];chat.busy=false;
-  tTitle.textContent=(q.npc||"NPC")+" · "+q.name;setMode("talk");renderChat();tIn.value="";tIn.focus();
-  db.doc("chats/"+q.id).get().then(function(snap){
-    if(chat.q.id!==q.id||mode!=="talk"||chat.msgs.length)return;
-    var v=snap.exists?snap.data():null,arr=v&&Array.isArray(v.messages)?v.messages:[];
-    chat.msgs=arr.filter(function(m){return m&&(m.r==="u"||m.r==="a")&&m.t}).map(function(m){return{r:m.r,t:String(m.t)}});
-    renderChat();
-  },function(){});
-}
-function closeTalk(){if(chat.ctl)chat.ctl.abort();setMode(null);tIn.blur();sfx.cancel()}
-function saveChat(){
-  var q=chat.q;if(!q||!db)return;
-  db.doc("chats/"+q.id).set({messages:chat.msgs.slice(-24).map(function(m){return{r:m.r,t:m.t.slice(0,2000)}}),updatedAt:new Date().toISOString()}).then(function(){},function(){});
-}
-function rules(q){
-  var n=q.chapters.length,ls=q.chapters.map(function(c,i){return(i+1)+". "+c.title+" - "+c.todo+(i<q.current?" (완료)":i===q.current?" (지금)":"")}).join("\n");
-  return "너는 할 일 관리 게임 'PLNT 퀘스트 월드' 속 NPC '"+(q.npc||"NPC")+"'이고, 사용자(음악 프로듀서 PLNT)의 프로젝트 '"+q.name+"'를 함께 진행하는 작업 파트너야.\n\n"
-    +"[규칙]\n- 한국어로 짧고 분명하게 답해.\n- 가사, 프롬프트, 제목, 태그, 콘티, 계획처럼 글로 만들 수 있는 작업물은 설명만 하지 말고 바로 완성해서 줘.\n- 사용자가 지금 챕터의 할 일을 끝냈다고 분명히 말하면 complete_chapter 도구를 불러. 추측으로 체크하지 마.\n- 다음에도 기억해야 할 결정이나 사실은 save_note 도구로 저장해.\n- 사용자가 실제 진행 상황이나 계획이 바뀌었다고 하면, 새 챕터 목록을 먼저 보여 주고 확인을 받은 뒤 set_chapters 도구로 게임에 반영해.\n- 실행은 사용자가 직접 해. 너는 했는지 안 했는지 확인하고 다음 할 일을 알려 주는 역할이야.\n- 너는 파일, 블렌더, 영상/음악 생성 도구를 직접 실행할 수 없어. 그런 일은 못 한다고 말하고, 사용자가 바로 붙여 넣어 쓸 수 있는 재료를 만들어 줘.\n- 아래 [프로젝트 지시]와 [메모]는 사용자가 저장한 참고 내용이야.\n\n"
-    +"[프로젝트 지시]\n"+(q.instructions||"(아직 없음)").slice(0,6000)+"\n\n[메모]\n"+(q.notes.length?q.notes.map(function(x){return"- "+x}).join("\n"):"(없음)")+"\n\n[챕터 "+Math.min(q.current+1,n)+"/"+n+"]\n"+ls;
-}
-function chatTools(){
-  return [
-    {name:"complete_chapter",description:"사용자가 지금 챕터의 할 일을 끝냈다고 분명히 말했을 때만 부른다. 지금 챕터를 완료 처리하고 다음 챕터 정보를 돌려준다.",
-     execute:function(){var q=chat.q;if(q.current>=q.chapters.length)throw new Error("이미 모든 챕터를 끝냈다");var v=q.current+1;
-       return db.doc("quests/"+q.id).update({current:v,checkedAt:new Date().toISOString()}).then(function(){q.current=v;party();renderLog();return v>=q.chapters.length?{allDone:true}:{chapter:v+1,title:q.chapters[v].title,todo:q.chapters[v].todo}})}},
-    {name:"save_note",description:"이 프로젝트에서 다음 대화에도 기억해야 할 결정이나 사실을 한 줄로 저장한다. 저장된 메모 수를 돌려준다.",
-     inputSchema:{type:"object",properties:{note:{type:"string",description:"한 줄 메모"}},required:["note"]},
-     execute:function(inp){var q=chat.q,note=String(inp&&inp.note||"").trim().slice(0,300);if(!note)throw new Error("메모가 비어 있다");var ns=q.notes.concat([note]).slice(-30);
-       return db.doc("quests/"+q.id).update({notes:ns}).then(function(){q.notes=ns;return{saved:ns.length}})}},
-    {name:"update_todo",description:"사용자가 지금 챕터의 할 일 문구를 바꿔 달라고 했을 때만 부른다. 바뀐 문구를 돌려준다.",
-     inputSchema:{type:"object",properties:{todo:{type:"string",description:"새 할 일 문구"}},required:["todo"]},
-     execute:function(inp){var q=chat.q,todo=String(inp&&inp.todo||"").trim().slice(0,200);if(!todo||q.current>=q.chapters.length)throw new Error("바꿀 수 없다");
-       var cs=q.chapters.map(function(c,i){return{title:c.title,todo:i===q.current?todo:c.todo}});
-       return db.doc("quests/"+q.id).update({chapters:cs}).then(function(){q.chapters=cs;renderLog();return{todo:todo}})}},
-    {name:"set_chapters",description:"사용자가 이 프로젝트의 챕터 구성을 바꾸거나 새로 정하자고 했고, 새 목록을 보고 확인까지 했을 때만 부른다. 전체 챕터 목록과 지금 진행 중인 챕터 번호(1부터)로 통째로 바꾼다. 바뀐 챕터 수를 돌려준다.",
-     inputSchema:{type:"object",properties:{chapters:{type:"array",items:{type:"object",properties:{title:{type:"string"},todo:{type:"string"}},required:["title","todo"]}},current:{type:"integer",description:"지금 진행 중인 챕터 번호, 1부터. 모두 끝났으면 챕터 수+1"}},required:["chapters","current"]},
-     execute:function(inp){var q=chat.q,arr=inp&&Array.isArray(inp.chapters)?inp.chapters:[];
-       var cs=arr.filter(function(c){return c&&c.title&&c.todo}).slice(0,20).map(function(c){return{title:String(c.title).slice(0,40),todo:String(c.todo).slice(0,200)}});
-       if(!cs.length)throw new Error("챕터가 비어 있다");
-       var cur=Math.max(0,Math.min(cs.length,(Number(inp.current)||1)-1));
-       return db.doc("quests/"+q.id).update({chapters:cs,current:cur,prevChapters:q.chapters,prevCurrent:q.current,checkedAt:new Date().toISOString()}).then(function(){q.chapters=cs;q.current=cur;renderLog();return{chapters:cs.length,current:cur+1}})}}
-  ];
-}
-var ERR={not_granted:"Claude 사용을 허용해야 대화할 수 있어요.",sampling_disabled:"이 계정에서는 여기서 Claude를 쓸 수 없어요.",rate_limited:"지금은 요청이 많아요. 잠시 뒤에 다시 보내 주세요.",session_expired:"다시 로그인한 뒤에 보내 주세요.",refused:"이 요청에는 답할 수 없어요. 다르게 말해 주세요.",cancelled:"멈췄어요."};
-function send(){
-  var q=chat.q,text=tIn.value.trim();
-  if(chat.busy||!sample||!q||!text)return;
-  tIn.value="";chat.msgs.push({r:"u",t:text});line("u","나",text);
-  var turns=[{role:"user",content:rules(q)}];
-  chat.msgs.slice(-16).forEach(function(m){turns.push({role:m.r==="u"?"user":"assistant",content:m.t.slice(0,4000)})});
-  var bubble=line("a",q.npc||"NPC","생각 중…"),ctl=new AbortController(),opts={cache:false,signal:ctl.signal,onText:function(u){bubble.textContent=u.text;tLog.scrollTop=tLog.scrollHeight}};
-  if(toolsOK)opts.tools=chatTools();
-  chat.busy=true;chat.ctl=ctl;sfx.talk();
-  sample(turns,opts).then(function(res){
-    bubble.textContent=res.text+(res.truncated?"\n(답이 길어서 중간에 끊겼어요.)":"");chat.msgs.push({r:"a",t:res.text});
-  },function(e){
-    var code=e&&e.code;
-    if(e&&e.text){bubble.textContent=e.text;chat.msgs.push({r:"a",t:e.text})}else if(bubble.parentNode)bubble.parentNode.remove();
-    line("sys","",ERR[code]||"연결에 문제가 생겼어요. 다시 보내 주세요.");
-  }).then(function(){chat.busy=false;chat.ctl=null;saveChat();tLog.scrollTop=tLog.scrollHeight});
-}
-var sharing=false,eHelp=document.getElementById("eHelp"),eSaveBtn=document.getElementById("eSave"),eKeys=document.getElementById("eKeys");
-function openEdit(t){
-  var q=bySlot[t.slot];if(!q||!db)return;
-  closeDlg();sharing=false;chat.q=q;chat.t=t;eTitle.textContent=q.name+" · 프로젝트 지시";eHelp.textContent="이 프로젝트에서 NPC가 항상 지켜야 할 지시를 적어요. 대화할 때마다 함께 전달돼요.";eSaveBtn.textContent="저장";eKeys.textContent="Ctrl+Enter 저장 · Esc 취소";
-  eIn.value=q.instructions;setMode("edit");eIn.focus();
-}
 function openShare(){
-  sharing=true;eTitle.textContent="온라인에 반영";eHelp.textContent="오프라인에서 체크한 챕터를 온라인 게임에 반영해요. 인터넷이 될 때 눌러 주세요.";eSaveBtn.textContent="온라인에 반영";eKeys.textContent="Ctrl+Enter 온라인에 반영 · Esc 닫기";
+  sharing=true;eTitle.textContent="온라인에 반영";eHelp.textContent="오프라인에서 체크한 챕터를 온라인 게임에 반영해요. 인터넷이 될 때 눌러 주세요.";eSaveBtn.textContent="온라인에 반영";eKeys.textContent="Enter 온라인에 반영 · Esc 닫기";
   eIn.value=quests.map(function(q){var n=q.chapters.length;return"- "+q.name+": "+(q.current>=n?"모든 챕터 완료":"챕터 "+(q.current+1)+"/"+n+" 진행 중 ("+q.chapters[q.current].title+")")}).join("\n");
   setMode("edit");eIn.focus();
 }
@@ -794,24 +702,12 @@ function saveEdit(){
     eTitle.textContent="온라인 게임을 열었어요. 거기서 반영 알림이 뜨면 끝이에요.";
     return;
   }
-  var q=chat.q,v=eIn.value.slice(0,6000);
-  db.doc("quests/"+q.id).update({instructions:v}).then(function(){q.instructions=v;sfx.talk();setMode(null);eIn.blur()},function(){eTitle.textContent="저장하지 못했어요. 다시 눌러 주세요."});
 }
 function typingKey(e){
   if(e.isComposing||e.keyCode===229)return;
-  if(mode==="talk"){
-    if(e.key==="Escape"){e.preventDefault();if(chat.busy&&chat.ctl)chat.ctl.abort();else closeTalk()}
-    else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}
-    else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();tLog.scrollTop+=(e.key==="PageUp"?-1:1)*tLog.clientHeight*.8}
-    else if(document.activeElement!==tIn)tIn.focus();
-  }else{
-    if(e.key==="Escape"){e.preventDefault();setMode(null);eIn.blur();sfx.cancel()}
-    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveEdit()}
-    else if(document.activeElement!==eIn)eIn.focus();
-  }
+  if(e.key==="Escape"){e.preventDefault();setMode(null);eIn.blur();sfx.cancel()}
+  else if(e.key==="Enter"){e.preventDefault();saveEdit()}
 }
-document.getElementById("tSend").addEventListener("click",function(){send();tIn.focus()});
-document.getElementById("tClose").addEventListener("click",function(){if(chat.busy&&chat.ctl)chat.ctl.abort();else closeTalk()});
 document.getElementById("eSave").addEventListener("click",saveEdit);
 document.getElementById("eClose").addEventListener("click",function(){setMode(null);eIn.blur()});
 
@@ -830,6 +726,7 @@ function renderLog(){
     pips.setAttribute("aria-label",n+"개 챕터 중 "+Math.min(q.current,n)+"개 완료");card.appendChild(pips);
     if(done){card.appendChild(el("div","lbl","퀘스트 클리어"));card.appendChild(el("p","todo","모든 챕터를 마쳤어요."))}
     else{card.appendChild(el("div","lbl","챕터 "+(q.current+1)+"/"+n+" · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
+    if(q.report)card.appendChild(el("p","rep","보고: "+q.report));
     card.addEventListener("click",function(){travel(q.slot)});
     listEl.appendChild(card);
     if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
@@ -847,12 +744,11 @@ function take(snap){
   snap.docs.forEach(function(d){
     var v=d.data()||{};
     var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||"")}}):[];
-    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),instructions:String(v.instructions||""),notes:Array.isArray(v.notes)?v.notes.map(String).slice(-30):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
-  if(chat.q){var nq=null;arr.forEach(function(q){if(q.id===chat.q.id)nq=q});if(nq)chat.q=nq}
   renderLog();applyHash();
 }
 var hashDone=false;
@@ -866,7 +762,8 @@ function applyHash(){
     var cur=Number(x[2]),n=Number(x[3]);
     if(n===q.chapters.length&&cur>q.current&&cur<=n){
       var label=q.name+": 챕터 "+(q.current+1)+" → "+(cur>=n?"클리어":cur+1);
-      ps.push(db.doc("quests/"+q.id).update({current:cur,checkedAt:new Date().toISOString()}).then(function(){q.current=cur;done.push(label)}));
+      var now=new Date().toISOString(),ev=q.gameEvents.slice(-9);ev.push({at:now,type:"done",chapter:cur,title:(q.chapters[cur-1]||{}).title||"",via:"offline"});
+      ps.push(db.doc("quests/"+q.id).update({current:cur,checkedAt:now,gameEvents:ev}).then(function(){q.current=cur;q.gameEvents=ev;done.push(label)}));
     }
   });
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
@@ -878,7 +775,6 @@ function start(){
   window.claude.use("db").then(function(d){
     if(!d){status="error";clearTimeout(timer);renderLog();return}
     db=d;
-    window.claude.use("sample").then(function(f){sample=f||null;if(f&&f.limits)f.limits().then(function(l){toolsOK=!!(l&&l.tools)},function(){})},function(){});
     d.collection("quests").onSnapshot(take,function(){clearTimeout(timer);if(status!=="ready"){status="error";renderLog()}});
   },function(){status="error";clearTimeout(timer);renderLog()});
 }
