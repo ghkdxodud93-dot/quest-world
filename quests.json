@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T14:20:18Z",
+ "v": "2026-12-04T14:23:50Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -80,10 +80,20 @@
        "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"
       }
      ]
+    },
+    {
+     "title": "합본 v27 확인",
+     "todo": "게임에서 미안 감독에게 말로 답하기: 합본 v27(주유소 떠나는 컷 추가, 카세트 컷 뺌)이 괜찮은지",
+     "links": [
+      {
+       "label": "합본 v27",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"
+      }
+     ]
     }
    ],
-   "report": "주유소 앞 지나가는 컷을 만들었어요. 확인해 주면 콜라 컷 앞에 넣고 합본 v27을 만들어요.",
-   "reportAt": "2026-12-04T14:07:59Z",
+   "report": "합본 v27을 만들었어요. 주유소 떠나는 컷을 넣고 카세트 컷을 뺐어요.",
+   "reportAt": "2026-12-04T14:23:50Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T14:15:11.893Z",
    "gameEvents": [
@@ -143,12 +153,12 @@
      "npc": "미안 감독",
      "status": "waiting",
      "activity": "render",
-     "summary": "후보 B로 주유소 앞 지나가는 컷(Kling 1080p 4초)을 만들었다. 사용자가 확인하면 콜라 주유소 컷 앞에 넣고 합본 v27. 17초 자리는 앞뒤 컷을 늘려 메우자고 제안.",
-     "updatedAt": "2026-12-04T14:07:59Z",
+     "summary": "합본 v27 완성: 주유소 떠나는 컷을 주유소 컷들 뒤(0:47)에 넣고 17초 카세트 컷을 뺐다. 후렴 전환 타이밍은 v26 그대로. 사용자 확인 대기.",
+     "updatedAt": "2026-12-04T14:23:50Z",
      "links": [
       {
-       "label": "주유소 앞 컷",
-       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"
+       "label": "합본 v27",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"
       }
      ]
     }
