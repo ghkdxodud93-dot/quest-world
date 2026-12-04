@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:19:29Z",
+ "v": "2026-12-04T13:35:08Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -246,6 +246,62 @@
      "type": "done",
      "chapter": 2,
      "title": "버전 고르기"
+    }
+   ]
+  },
+  "ms-contents": {
+   "slot": 4,
+   "name": "MS콘텐츠",
+   "town": "영상 공방 마을",
+   "npc": "편집 요정",
+   "theme": "film",
+   "intro": "쇼츠를 척척 만드는 공방이야. 확인할 게 생기면 알려 줄게.",
+   "current": 0,
+   "chapters": [
+    {
+     "title": "내레이션 교체 허락",
+     "todo": "프로젝트 대화에서 승인하기: 내레이션을 입힌 시즌3 스페셜 영상 5편(02~06)을 같은 파일명으로 교체해도 되는지 (확인용 압축본은 내레이션 스레드에 있음)"
+    }
+   ],
+   "status": "waiting",
+   "report": "숏폼 시즌3 제작은 마쳤고, 내레이션 영상 5편 교체 허락을 기다리는 중. SNS 스레드는 검토 대기.",
+   "reportAt": "2026-12-04T13:35:08Z",
+   "threads": [
+    {
+     "name": "내레이션",
+     "npc": "목소리 담당",
+     "status": "waiting",
+     "activity": "music",
+     "summary": "7번 목소리로 스페셜 영상 5편에 중국어 내레이션을 입혀 렌더링함. 시즌3 폴더 교체 허락 대기.",
+     "updatedAt": "2026-12-04T13:35:08Z",
+     "links": []
+    },
+    {
+     "name": "SNS",
+     "npc": "게시 담당",
+     "status": "idle",
+     "activity": "write",
+     "summary": "더우인·샤오홍슈·视频号 게시와 주간 게시표 관리. 검토 대기 상태.",
+     "updatedAt": "2026-12-04T13:35:08Z",
+     "links": []
+    },
+    {
+     "name": "숏폼",
+     "npc": "편집 담당",
+     "status": "idle",
+     "activity": "edit",
+     "summary": "시즌3 쇼츠 제작 마침. 시즌4는 시작 신호를 기다림.",
+     "updatedAt": "2026-12-04T13:35:08Z",
+     "links": []
+    },
+    {
+     "name": "캠프",
+     "npc": "캠프 담당",
+     "status": "idle",
+     "activity": "render",
+     "summary": "겨울캠프 홍보영상 제작을 마침.",
+     "updatedAt": "2026-12-04T13:35:08Z",
+     "links": []
     }
    ]
   }
