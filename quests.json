@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:37:40Z",
+ "v": "2026-12-04T13:43:05Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -150,7 +150,7 @@
    "town": "비트 시티",
    "npc": "DJ 스타",
    "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.",
-   "current": 2,
+   "current": 3,
    "chapters": [
     {
      "title": "최종 데이터 전달",
@@ -171,8 +171,8 @@
      "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"
     }
    ],
-   "report": "셀피 영상 생성 견적이 나와 plnt의 승인을 기다리는 중.",
-   "reportAt": "2026-12-04T13:19:29Z",
+   "report": "작업 중: 셀피 영상 안1 생성",
+   "reportAt": "2026-12-04T13:43:05Z",
    "checkedAt": "2026-12-04T13:18:17.300Z",
    "gameEvents": [
     {
@@ -200,14 +200,14 @@
      "title": "캐릭터 시트 확인"
     }
    ],
-   "status": "waiting",
+   "status": "working",
    "threads": [
     {
      "name": "ONDAB",
-     "status": "waiting",
-     "summary": "캐릭터 시트 v2가 확정됐고(얼굴·전신 시트를 따로 사용), 셀피 영상 생성 견적에 대한 승인을 기다리는 중.",
+     "status": "working",
+     "summary": "셀피 영상 안1 승인을 받아 생성 중.",
      "activity": "draw",
-     "updatedAt": "2026-12-04T13:19:29Z"
+     "updatedAt": "2026-12-04T13:43:05Z"
     },
     {
      "name": "퀘스트",
