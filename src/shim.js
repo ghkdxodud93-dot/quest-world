@@ -117,7 +117,7 @@ window.PLNT_OFFLINE=true;
     Object.keys(ch.inbox).forEach(function(k){var mine=lastAt((ch.inbox[k]||{}).m),theirs=lastAt((ch.outbox[k]||{}).m);if(mine>since&&mine>theirs)w=true});
     return w;
   }
-  function plan(){clearTimeout(cTimer);cTimer=setTimeout(function(){if(document.hidden)plan();else csync(false)},waiting()?20000:60000)}
+  function plan(){clearTimeout(cTimer);cTimer=setTimeout(function(){if(document.hidden)plan();else csync(false)},waiting()?5000:60000)}
   function csync(announce){
     if(cbusy)return Promise.resolve();
     if(!token){cAccess="none";cemit();return Promise.resolve()}
