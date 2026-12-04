@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T14:24:48Z",
+ "v": "2026-12-04T14:33:22Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -237,10 +237,20 @@
        "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_141048_edab81d3-d61c-4c63-90d6-1b94829dd4a5.mp4"
       }
      ]
+    },
+    {
+     "title": "셀피 영상 확인",
+     "todo": "수정된 ONDAB 셀피 영상을 보고 괜찮은지 알려 주기",
+     "links": [
+      {
+       "label": "수정 셀피 영상",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_142522_a2d41ca4-62ff-41a7-ad35-bd9d0eafef7e.mp4"
+      }
+     ]
     }
    ],
-   "report": "작업 중: 셀피 영상 수정(AI티 줄이기)",
-   "reportAt": "2026-12-04T14:24:48Z",
+   "report": "수정 셀피 영상이 나와 plnt의 확인을 기다리는 중.",
+   "reportAt": "2026-12-04T14:33:22Z",
    "checkedAt": "2026-12-04T13:18:17.300Z",
    "gameEvents": [
     {
@@ -268,14 +278,14 @@
      "title": "캐릭터 시트 확인"
     }
    ],
-   "status": "working",
+   "status": "waiting",
    "threads": [
     {
      "name": "ONDAB",
-     "status": "working",
-     "summary": "셀피 영상을 AI티 덜 나게 수정 중.",
+     "status": "waiting",
+     "summary": "AI티를 줄인 수정 셀피 영상이 나와 확인을 기다리는 중.",
      "activity": "draw",
-     "updatedAt": "2026-12-04T14:24:48Z"
+     "updatedAt": "2026-12-04T14:33:22Z"
     },
     {
      "name": "퀘스트",
