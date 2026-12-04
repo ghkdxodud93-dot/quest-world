@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:43:36Z",
+ "v": "2026-12-04T13:43:46Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -7,7 +7,7 @@
    "town": "쏘리 스튜디오 마을",
    "npc": "미안 감독",
    "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.",
-   "current": 3,
+   "current": 4,
    "chapters": [
     {
      "title": "합본 v24 확인",
@@ -36,8 +36,8 @@
      ]
     }
    ],
-   "report": "합본 v26(0:00~1:15)까지 진행. 17초 자리 48번 컷 시작 그림 v3를 만들었고 영상 생성 여부 답을 기다리는 중.",
-   "reportAt": "2026-12-04T13:11:28Z",
+   "report": "작업 중: 17초 자리 새 컷 시작 그림 만드는 중",
+   "reportAt": "2026-12-04T13:43:46Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -84,15 +84,15 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "waiting",
+   "status": "working",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "waiting",
+     "status": "working",
      "activity": "render",
      "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.",
-     "updatedAt": "2026-12-04T13:11:28Z",
+     "updatedAt": "2026-12-04T13:43:46Z",
      "links": [
       {
        "label": "48번 v3",
