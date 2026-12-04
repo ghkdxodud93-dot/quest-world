@@ -84,7 +84,7 @@ window.PLNT_OFFLINE=true;
   var DAPI="https://api.github.com/repos/ghkdxodud93-dot/quest-world-data",CKEY="plnt-quest-chat1",ch=null,csubs=[],cbusy=false,cAccess="unknown",cTimer=null;
   try{ch=JSON.parse(localStorage.getItem(CKEY)||"null")}catch(e){}
   if(!ch||typeof ch!=="object")ch={};
-  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  ch.out=Array.isArray(ch.out)?ch.out:[];ch.ai=ch.ai||{};ch.brief=ch.brief||{};ch.aiOut=Array.isArray(ch.aiOut)?ch.aiOut:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
   function csave(){try{localStorage.setItem(CKEY,JSON.stringify(ch))}catch(e){}}
   function cemit(){csubs.forEach(function(cb){try{cb()}catch(e){}})}
   function wait(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -94,18 +94,19 @@ window.PLNT_OFFLINE=true;
       if(!j)return null;var d=null;try{d=JSON.parse(b64d(j.content))}catch(e){}return{data:d,sha:j.sha};
     });
   }
-  function pushKey(key,msgs,tries){
-    return getFile("inbox/"+key+".json").then(function(f){
+  function pushKey(key,msgs,tries,dir){
+    dir=dir||"inbox";
+    return getFile(dir+"/"+key+".json").then(function(f){
       var d=f&&f.data&&Array.isArray(f.data.m)?f.data:{m:[]},have={};
       d.m.forEach(function(m){have[m.id]=1});
-      msgs.forEach(function(m){if(!have[m.id])d.m.push({id:m.id,at:m.at,to:m.to,text:m.text,files:m.files||[]})});
+      msgs.forEach(function(m){if(!have[m.id])d.m.push(dir==="npc"?{id:m.id,at:m.at,to:m.to,text:m.text}:{id:m.id,at:m.at,to:m.to,text:m.text,files:m.files||[]})});
       d.m=d.m.slice(-60);d.v=new Date().toISOString();
-      var body={message:"Game message: "+key,content:b64e(JSON.stringify(d,null,1)+"\n"),branch:"main"};if(f)body.sha=f.sha;
-      return gh(DAPI+"/contents/inbox/"+key+".json",{method:"PUT",body:JSON.stringify(body)}).then(function(r){
-        if(r.status===409||r.status===422){if((tries||0)<2)return wait(1200).then(function(){return pushKey(key,msgs,(tries||0)+1)});throw{}}
+      var body={message:(dir==="npc"?"Game character reply: ":"Game message: ")+key,content:b64e(JSON.stringify(d,null,1)+"\n"),branch:"main"};if(f)body.sha=f.sha;
+      return gh(DAPI+"/contents/"+dir+"/"+key+".json",{method:"PUT",body:JSON.stringify(body)}).then(function(r){
+        if(r.status===409||r.status===422){if((tries||0)<2)return wait(1200).then(function(){return pushKey(key,msgs,(tries||0)+1,dir)});throw{}}
         if(r.status===401||r.status===403||r.status===404)throw{auth:true};
         if(!r.ok)throw{};
-        return r.json().then(function(j){ch.inbox[key]=d;if(j&&j.content&&j.content.sha)ch.sha["inbox/"+key+".json"]=j.content.sha;ch.out=ch.out.filter(function(m){return msgs.indexOf(m)<0});csave()});
+        return r.json().then(function(j){if(dir==="npc"){ch.aiOut=ch.aiOut.filter(function(m){return msgs.indexOf(m)<0})}else{ch.inbox[key]=d;if(j&&j.content&&j.content.sha)ch.sha["inbox/"+key+".json"]=j.content.sha;ch.out=ch.out.filter(function(m){return msgs.indexOf(m)<0})}csave()});
       });
     });
   }
@@ -124,11 +125,19 @@ window.PLNT_OFFLINE=true;
     var byKey={},p=Promise.resolve(),sent=false;
     ch.out.forEach(function(m){(byKey[m.key]=byKey[m.key]||[]).push(m)});
     Object.keys(byKey).forEach(function(k){p=p.then(function(){return pushKey(k,byKey[k])}).then(function(){sent=true})});
+    /* What the characters answered on the spot is filed too, so the project knows what was said in its name. */
+    var byAi={};ch.aiOut.forEach(function(m){(byAi[m.key]=byAi[m.key]||[]).push(m)});
+    Object.keys(byAi).forEach(function(k){p=p.then(function(){return pushKey(k,byAi[k],0,"npc")})});
     return p.then(function(){
       return gh(DAPI+"/git/trees/main?recursive=1&t="+Date.now()).then(function(r){if(r.status===404||r.status===401||r.status===403)throw{auth:true};if(!r.ok)throw{};return r.json()});
     }).then(function(j){
       cAccess="ok";var jobs=[];
       (j.tree||[]).forEach(function(e){
+        var bm=/^brief\/([a-z0-9][a-z0-9-]{0,40})\.md$/.exec(e.path||"");
+        if(bm&&e.type==="blob"&&ch.sha[e.path]!==e.sha){
+          jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){ch.brief[bm[1]]=b64d(b.content).slice(0,12000);ch.sha[e.path]=e.sha}));
+          return;
+        }
         var m=/^(inbox|outbox)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
         if(!m||e.type!=="blob"||ch.sha[e.path]===e.sha)return;
         jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){
@@ -156,6 +165,7 @@ window.PLNT_OFFLINE=true;
       a.sort(function(x,y){return x.at<y.at?-1:x.at>y.at?1:0});
       return a;
     },
+    brief:function(key){return String(ch.brief[key]||"")},
     readAt:function(key,who){return String(ch.read[key+"|"+(who||"")]||"")},
     markRead:function(key,who,at){var k=key+"|"+(who||"");if(at&&at>(ch.read[k]||"")){ch.read[k]=at;csave();cemit()}},
     send:function(key,who,text,files){
@@ -199,8 +209,9 @@ window.PLNT_OFFLINE=true;
         })}
         return pump().then(function(){
           text=text.trim();if(!text)throw{};
-          var list=ch.ai[key]=ch.ai[key]||[];list.push({at:new Date().toISOString(),who:who||"",text:text});ch.ai[key]=list.slice(-40);
-          csave();cemit();return text;
+          var now=new Date().toISOString(),list=ch.ai[key]=ch.ai[key]||[];list.push({at:now,who:who||"",text:text});ch.ai[key]=list.slice(-40);
+          ch.aiOut.push({id:now.replace(/\D/g,"")+"-npc",key:key,at:now,to:who||"",text:text});
+          csave();cemit();csync(false);return text;
         });
       });
     }
