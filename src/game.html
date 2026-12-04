@@ -806,6 +806,11 @@ function showThread(w){
   dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
   var tn=q?unread(q,th.name):0;
   say((tn?"답장을 "+tn+"개 남겼어. 말 걸기로 읽어 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
+  if(q&&q.id==="ootd"&&th.name==="옷장"&&CHAT)[["남자","남자 OOTD 보기"],["여자","여자 OOTD 보기"]].forEach(function(o){btn(o[1],function(){
+    var list=CHAT.media("ootd").filter(function(x){return x.label.indexOf(o[0])>=0}),it=list[list.length-1];
+    if(!it){banner("올라온 "+o[0]+" OOTD 카드가 아직 없어요.");return}
+    CHAT.fileUrl(it.path).then(function(url){openMon(url,it.label,"img","")},function(){banner("파일을 불러오지 못했어요.")});
+  })});
   if(q&&CHAT)btn(tn?"답장 보기":"말 걸기",function(){openTalk(q,th.name,th.npc||th.name)});
   linkBtns(th.links);btn("닫기",closeDlg);markBtn();
 }
