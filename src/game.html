@@ -756,7 +756,7 @@ function talk(){
   if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showThread(w);return}}
 }
 function openLink(url){var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
-function linkBtns(links){links.forEach(function(l){btn("열기: "+l.label,function(){openLink(l.url)})})}
+function linkBtns(links){links.forEach(function(l){btn("열기: "+l.label,function(){openMon(l.url,l.label,kindOf(l.url),l.url)})})}
 function showThread(w){
   var th=w.thread,q=bySlot[w.town.slot];
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
@@ -955,7 +955,7 @@ function renderTalk(jump){
     var labels={};CHAT.media(TK.q.id).forEach(function(x){labels[x.path]=x.label});
     shows.forEach(function(pth){p.appendChild(mediaEl(pth,labels[pth]||""))});
     (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))p.appendChild(mediaEl(fp,String(f.name||"")));else p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
-    cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
+    cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.className="chip";b.textContent="▣ "+l.label;b.addEventListener("click",function(){openMon(l.url,l.label,kindOf(l.url),l.url)});p.appendChild(b)});
     tLog.appendChild(p);if(!m.me)last=m.at;
   });
   if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream.replace(/\[\[[^\]]*(\]\])?/g,"").replace(/https:\/\/\S*/g,"").trim()||"…")));tLog.appendChild(sp)}
