@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:43:46Z",
+ "v": "2026-12-04T13:52:30Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -34,10 +34,14 @@
        "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"
       }
      ]
+    },
+    {
+     "title": "17초 컷 고르기",
+     "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A·B·C 중 고르기(Kling 15크레딧 승인 포함)"
     }
    ],
-   "report": "작업 중: 17초 자리 새 컷 시작 그림 만드는 중",
-   "reportAt": "2026-12-04T13:43:46Z",
+   "report": "후보 A·B·C가 나와 사용자의 선택을 기다림",
+   "reportAt": "2026-12-04T13:52:30Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -84,15 +88,15 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "working",
+   "status": "waiting",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "working",
+     "status": "waiting",
      "activity": "render",
      "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.",
-     "updatedAt": "2026-12-04T13:43:46Z",
+     "updatedAt": "2026-12-04T13:52:30Z",
      "links": [
       {
        "label": "48번 v3",
