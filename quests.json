@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:56:07Z",
+ "v": "2026-12-04T13:56:55Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -7,7 +7,7 @@
    "town": "쏘리 스튜디오 마을",
    "npc": "미안 감독",
    "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.",
-   "current": 5,
+   "current": 6,
    "chapters": [
     {
      "title": "합본 v24 확인",
@@ -62,8 +62,8 @@
      ]
     }
    ],
-   "report": "17초 자리 대체 후보 A·B·C를 올렸어요. 하나 고르면 Kling 1080p 4초로 만들어요.",
-   "reportAt": "2026-12-04T13:56:07Z",
+   "report": "작업 중: B(36번) 컷 영상 만들기, 승인 필요 시 다시 물어봄",
+   "reportAt": "2026-12-04T13:56:55Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -110,15 +110,15 @@
      "title": "보관 폴더 삭제 결정"
     }
    ],
-   "status": "waiting",
+   "status": "working",
    "threads": [
     {
      "name": "sorry",
      "npc": "미안 감독",
-     "status": "waiting",
+     "status": "working",
      "activity": "render",
      "summary": "48번 v3는 사용자가 별로라고 해서 접었다. 17초 자리 대체 후보 A(10번 드론 먼지 꼬리, 추천)·B(36번 주유소 앞)·C(45번 바퀴 모래)를 콘티 원본 그대로 올렸고, 사용자가 고르길 기다리는 중. 고르면 Kling 1080p 4초(15크레딧) 승인 뒤 생성.",
-     "updatedAt": "2026-12-04T13:56:07Z",
+     "updatedAt": "2026-12-04T13:56:55Z",
      "links": [
       {
        "label": "후보 A 드론",
