@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T12:43:33Z",
+ "v": "2026-12-04T13:11:28Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -20,10 +20,24 @@
     {
      "title": "보관 폴더 삭제 결정",
      "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"
+    },
+    {
+     "title": "48번 컷 그림 결정",
+     "todo": "게임에서 미안 감독에게 말로 답하기: 48번 시작 그림 v3로 영상(15크레딧) 만들지, 다시 뽑을지",
+     "links": [
+      {
+       "label": "48번 v3",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"
+      },
+      {
+       "label": "v1 대 v3 비교",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"
+      }
+     ]
     }
    ],
-   "report": "합본 v24까지 편집 진행, 새 시나리오와 사용자 확인 대기.",
-   "reportAt": "2026-12-04T06:54:45Z",
+   "report": "합본 v26(0:00~1:15)까지 진행. 17초 자리 48번 컷 시작 그림 v3를 만들었고 영상 생성 여부 답을 기다리는 중.",
+   "reportAt": "2026-12-04T13:11:28Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -68,6 +82,27 @@
      "type": "done",
      "chapter": 3,
      "title": "보관 폴더 삭제 결정"
+    }
+   ],
+   "status": "waiting",
+   "threads": [
+    {
+     "name": "sorry",
+     "npc": "미안 감독",
+     "status": "waiting",
+     "activity": "render",
+     "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.",
+     "updatedAt": "2026-12-04T13:11:28Z",
+     "links": [
+      {
+       "label": "48번 v3",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"
+      },
+      {
+       "label": "합본 v26 미리보기",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v26-preview-720p.mp4"
+      }
+     ]
     }
    ]
   },
