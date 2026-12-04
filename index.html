@@ -679,6 +679,7 @@ function setCurrent(q,val,t,celebrate){
   ev.push({at:now,type:up?"done":"undo",chapter:ci+1,title:(q.chapters[ci]||{}).title||""});
   db.doc("quests/"+q.id).update({current:val,checkedAt:now,gameEvents:ev}).then(function(){
     busy=false;q.current=val;q.gameEvents=ev;
+    if(!window.PLNT_OFFLINE)poke(q,"퀘스트 월드 게임에서 사용자가 「"+q.name+"」 "+(ci+1)+"챕터("+((q.chapters[ci]||{}).title||"")+")를 "+(up?"완료했다고 체크했다":"되돌렸다")+". 문서 quests/"+q.id+"의 gameEvents를 확인하고 이어서 진행해라.");
     if(celebrate)party();
     renderLog();showQuest(t,!!celebrate);
   },function(){
@@ -688,6 +689,16 @@ function setCurrent(q,val,t,celebrate){
 
 /* ---------- celebration, and the offline "send to online" screen ---------- */
 var eTitle=document.getElementById("eTitle"),eIn=document.getElementById("eIn"),sharing=false,eHelp=document.getElementById("eHelp"),eSaveBtn=document.getElementById("eSave"),eKeys=document.getElementById("eKeys");
+var mcp=null;
+function banner(text){placeEl.textContent=text;placeEl.hidden=false;clearTimeout(placeTimer);placeTimer=setTimeout(function(){placeEl.hidden=true},3500)}
+/* Wake the project's coordinator right away. One call per check, never retried. */
+function poke(q,text){
+  if(!mcp||!/^trig_[A-Za-z0-9]{6,64}$/.test(q.pokeTrigger)){banner("기록했어요. 코디네이터가 다음에 확인해요.");return}
+  mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:q.pokeTrigger,text:text}).then(function(){banner("코디네이터에게 바로 전달했어요.")},function(e){
+    var c=e&&e.code;
+    banner(c==="not_in_manifest"||c==="not_granted"||c==="approval_required"?"전달을 허용하지 않아서 기록만 했어요.":c==="server_not_connected"||c==="needs_reauth"?"Claude 연결이 필요해요. 기록만 했어요.":"바로 전달하지 못했어요. 기록은 남겼어요.");
+  });
+}
 function party(){sfx.clear();if(!reduce)for(var i=0;i<40;i++)confetti.push({x:VW/2,y:VH/2-10,vx:(Math.random()-.5)*3,vy:-Math.random()*2.5-.5,life:50+Math.random()*30,c:["#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#ffffff"][i%5]})}
 function openShare(){
   sharing=true;eTitle.textContent="온라인에 반영";eHelp.textContent="오프라인에서 체크한 챕터를 온라인 게임에 반영해요. 인터넷이 될 때 눌러 주세요.";eSaveBtn.textContent="온라인에 반영";eKeys.textContent="Enter 온라인에 반영 · Esc 닫기";
@@ -744,7 +755,7 @@ function take(snap){
   snap.docs.forEach(function(d){
     var v=d.data()||{};
     var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||"")}}):[];
-    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
@@ -775,6 +786,7 @@ function start(){
   window.claude.use("db").then(function(d){
     if(!d){status="error";clearTimeout(timer);renderLog();return}
     db=d;
+    window.claude.use("mcp").then(function(m){mcp=m||null},function(){});
     d.collection("quests").onSnapshot(take,function(){clearTimeout(timer);if(status!=="ready"){status="error";renderLog()}});
   },function(){status="error";clearTimeout(timer);renderLog()});
 }
