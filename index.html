@@ -163,22 +163,43 @@ button{font:inherit;color:inherit;cursor:pointer}
 </main>
 
 <script>
-/* Offline build: progress is kept in this browser only. */
+/* Offline build: keeps progress in this browser, and follows quests.json from the repository when online. */
 window.PLNT_OFFLINE=true;
+window.PLNT_ONLINE_URL="https://claude.ai/artifact/PmcsJMyox677RCMaD2vXtu";
 (function(){
-  var SEED_VERSION="2026-12-04a",SEED={"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "마무리", "todo": "Luv Song 2 믹스와 마스터 마무리하기"}, {"title": "제목과 태그", "todo": "타입비트 제목, 태그, 가격 정하기"}, {"title": "비트스타즈", "todo": "비트스타즈에 업로드하기"}, {"title": "유튜브", "todo": "유튜브 채널에 영상 올리기"}, {"title": "숏폼", "todo": "숏츠, 릴스, 틱톡에 올리기"}, {"title": "다음 비트", "todo": "다음에 올릴 비트 정하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 1, "chapters": [{"title": "곡 방향", "todo": "다음 곡 방향 정하기 (다비치 느낌 여자 발라드)"}, {"title": "가사", "todo": "가사 확정하기 (자연스럽고 공감 가는 흐름)"}, {"title": "생성", "todo": "수노 프롬프트로 곡 생성하고 버전 고르기"}, {"title": "정리", "todo": "고른 곡 정리하고 다음 작업 준비하기"}]}},KEY="plnt-quest-offline",state=null,subs=[];
-  try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.v===SEED_VERSION&&raw.q)state=raw.q}catch(e){}
-  if(!state)state=JSON.parse(JSON.stringify(SEED));
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({v:SEED_VERSION,q:state}))}catch(e){}}
-  function emit(){var snap={metadata:{fromCache:false},docs:Object.keys(state).map(function(id){var v=state[id];return{id:id,exists:true,data:function(){return v}}})};subs.forEach(function(cb){cb(snap)})}
+  var KEY="plnt-quest-offline2",SEED={"v": "2026-12-04T05:15:00Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "마무리", "todo": "Luv Song 2 믹스와 마스터 마무리하기"}, {"title": "제목과 태그", "todo": "타입비트 제목, 태그, 가격 정하기"}, {"title": "비트스타즈", "todo": "비트스타즈에 업로드하기"}, {"title": "유튜브", "todo": "유튜브 채널에 영상 올리기"}, {"title": "숏폼", "todo": "숏츠, 릴스, 틱톡에 올리기"}, {"title": "다음 비트", "todo": "다음에 올릴 비트 정하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 1, "chapters": [{"title": "곡 방향", "todo": "다음 곡 방향 정하기 (다비치 느낌 여자 발라드)"}, {"title": "가사", "todo": "가사 확정하기 (자연스럽고 공감 가는 흐름)"}, {"title": "생성", "todo": "수노 프롬프트로 곡 생성하고 버전 고르기"}, {"title": "정리", "todo": "고른 곡 정리하고 다음 작업 준비하기"}]}}},st=null,subs=[];
+  try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
+  if(!st||st.v<SEED.v)st=merge(st,SEED);
+  if(!st.dirty)st.dirty={};
+  function merge(old,srv){
+    var q={},dirty={},id;
+    for(id in srv.q){
+      var s=srv.q[id],l=old&&old.q?old.q[id]:null;
+      if(l&&old.dirty&&old.dirty[id]&&l.chapters.length===s.chapters.length&&l.current>s.current){var n={},k;for(k in s)n[k]=s[k];n.current=l.current;q[id]=n;dirty[id]=true}
+      else q[id]=s;
+    }
+    return{v:srv.v,q:q,dirty:dirty};
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function emit(){var snap={metadata:{fromCache:false},docs:Object.keys(st.q).map(function(id){var v=st.q[id];return{id:id,exists:true,data:function(){return v}}})};subs.forEach(function(cb){cb(snap)})}
+  function pull(){
+    if(navigator.onLine===false)return;
+    fetch("quests.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(srv){
+      if(!srv||!srv.q||!srv.v||srv.v<=st.v)return;st=merge(st,srv);save();emit();
+    }).catch(function(){});
+  }
   var db={
     doc:function(path){var p=path.split("/"),isQ=p[0]==="quests",id=p[1];return{
-      get:function(){var v=isQ?state[id]:null;return Promise.resolve({id:id,exists:!!v,data:function(){return v||undefined}})},
-      update:function(d){if(!isQ||!state[id])return Promise.reject({code:"invalid_argument"});var n={},k;for(k in state[id])n[k]=state[id][k];for(k in d)n[k]=d[k];state[id]=n;save();setTimeout(emit,0);return Promise.resolve()},
-      set:function(d){if(isQ){state[id]=d;save();setTimeout(emit,0)}return Promise.resolve()}}},
+      get:function(){var v=isQ?st.q[id]:null;return Promise.resolve({id:id,exists:!!v,data:function(){return v||undefined}})},
+      update:function(d){if(!isQ||!st.q[id])return Promise.reject({code:"invalid_argument"});var n={},k;for(k in st.q[id])n[k]=st.q[id][k];for(k in d)n[k]=d[k];st.q[id]=n;if("current" in d)st.dirty[id]=true;save();setTimeout(emit,0);return Promise.resolve()},
+      set:function(d){if(isQ){st.q[id]=d;st.dirty[id]=true;save();setTimeout(emit,0)}return Promise.resolve()}}},
     collection:function(){return{onSnapshot:function(cb){subs.push(cb);setTimeout(emit,0);return function(){}}}}
   };
+  window.PLNT_SYNC_CODE=function(){var ps=[],id;for(id in st.dirty){var q=st.q[id];if(q)ps.push(q.slot+"c"+q.current+"n"+q.chapters.length)}return ps.length?"sync-"+ps.join("-"):""};
   window.claude={use:function(n){return Promise.resolve(n==="db"?db:null)}};
+  save();pull();setInterval(pull,300000);
+  window.addEventListener("online",pull);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)pull()});
   if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 })();
 </script>
@@ -578,7 +599,7 @@ function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookE
 var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
 function menuItems(){
   var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
-  if(window.PLNT_OFFLINE)a.push({l:"진행 상황 보내기",i:0,f:function(){setMode(null);openShare()}});
+  if(window.PLNT_OFFLINE)a.push({l:"온라인에 반영",i:0,f:function(){setMode(null);openShare()}});
   a.push({l:"닫기",i:3,f:function(){sfx.cancel();setMode(null)}});return a;
 }
 function renderMenu(){
@@ -761,14 +782,16 @@ function openEdit(t){
   eIn.value=q.instructions;setMode("edit");eIn.focus();
 }
 function openShare(){
-  sharing=true;eTitle.textContent="진행 상황 보내기";eHelp.textContent="이 글을 복사해서 Claude 대화창에 붙여 넣으면 온라인 게임에도 반영돼요.";eSaveBtn.textContent="복사";eKeys.textContent="Ctrl+Enter 복사 · Esc 닫기";
-  eIn.value="퀘스트 월드 오프라인 진행 상황이야. 온라인 게임에 반영해 줘.\n"+quests.map(function(q){var n=q.chapters.length;return"- "+q.name+": "+(q.current>=n?"모든 챕터 완료":"챕터 "+(q.current+1)+"/"+n+" 진행 중 ("+q.chapters[q.current].title+"), 앞 챕터는 완료")}).join("\n");
-  setMode("edit");eIn.focus();eIn.select();
+  sharing=true;eTitle.textContent="온라인에 반영";eHelp.textContent="오프라인에서 체크한 챕터를 온라인 게임에 반영해요. 인터넷이 될 때 눌러 주세요.";eSaveBtn.textContent="온라인에 반영";eKeys.textContent="Ctrl+Enter 온라인에 반영 · Esc 닫기";
+  eIn.value=quests.map(function(q){var n=q.chapters.length;return"- "+q.name+": "+(q.current>=n?"모든 챕터 완료":"챕터 "+(q.current+1)+"/"+n+" 진행 중 ("+q.chapters[q.current].title+")")}).join("\n");
+  setMode("edit");eIn.focus();
 }
 function saveEdit(){
   if(sharing){
-    var done=function(ok){eTitle.textContent=ok?"복사했어요. Claude 대화창에 붙여 넣어 주세요.":"자동 복사가 안 됐어요. 글을 직접 선택해서 복사해 주세요."};
-    try{navigator.clipboard.writeText(eIn.value).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}
+    var code=window.PLNT_SYNC_CODE?window.PLNT_SYNC_CODE():"";
+    if(!code){eTitle.textContent="반영할 변경이 없어요. 오프라인에서 새로 체크한 챕터가 없습니다.";return}
+    var a=document.createElement("a");a.href=window.PLNT_ONLINE_URL+"#"+code;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+    eTitle.textContent="온라인 게임을 열었어요. 거기서 반영 알림이 뜨면 끝이에요.";
     return;
   }
   var q=chat.q,v=eIn.value.slice(0,6000);
@@ -830,8 +853,26 @@ function take(snap){
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
   if(chat.q){var nq=null;arr.forEach(function(q){if(q.id===chat.q.id)nq=q});if(nq)chat.q=nq}
-  renderLog();
+  renderLog();applyHash();
 }
+var hashDone=false;
+function notice(text){dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;dName.textContent="알림";dChap.textContent="";say(text);btn("알겠어요",closeDlg);markBtn()}
+function applyHash(){
+  if(window.PLNT_OFFLINE||hashDone||!db||status!=="ready")return;
+  var m=/^#sync((?:-\d+c\d+n\d+)+)$/.exec(location.hash||"");if(!m)return;hashDone=true;
+  var done=[],ps=[];
+  m[1].slice(1).split("-").forEach(function(p){
+    var x=/^(\d+)c(\d+)n(\d+)$/.exec(p),q=x&&bySlot[Number(x[1])];if(!q)return;
+    var cur=Number(x[2]),n=Number(x[3]);
+    if(n===q.chapters.length&&cur>q.current&&cur<=n){
+      var label=q.name+": 챕터 "+(q.current+1)+" → "+(cur>=n?"클리어":cur+1);
+      ps.push(db.doc("quests/"+q.id).update({current:cur,checkedAt:new Date().toISOString()}).then(function(){q.current=cur;done.push(label)}));
+    }
+  });
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  Promise.all(ps).then(function(){renderLog();if(done.length)sfx.clear();notice(done.length?"오프라인 진행 상황을 반영했어요.\n"+done.join("\n"):"오프라인 진행 상황은 이미 반영되어 있어요.")},function(){notice("오프라인 진행 상황을 반영하지 못했어요. 링크를 다시 열어 주세요.")});
+}
+window.addEventListener("hashchange",function(){hashDone=false;applyHash()});
 function start(){
   if(!window.claude||!window.claude.use){status="error";clearTimeout(timer);renderLog();return}
   window.claude.use("db").then(function(d){
