@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLNT 퀘스트 월드</title>
+<style>
+/* Layout idea: the pixel world fills the whole window. Menus, the quest book and dialogue are boxes drawn over the world, driven by keyboard or by on-screen buttons on phones. One visual world, single theme by choice. */
+@font-face{font-family:"Galmuri11";src:url("Galmuri11.woff2") format("woff2");font-display:swap}
+:root{
+  color-scheme:dark;
+  --ink:#0f1020; --ink-2:#2a2440; --line:#4b4868;
+  --paper:#f6ecd2; --gold:#ffcf3f; --mint:#2f8a45; --red:#e8604f;
+  --px:"Galmuri11","Apple SD Gothic Neo","Malgun Gothic",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--ink-2);font-family:var(--px);line-height:1.4;overflow:hidden;-webkit-font-smoothing:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.box{background:var(--paper);color:var(--ink-2);border:.17em solid var(--ink-2);box-shadow:inset 0 0 0 .12em var(--paper),inset 0 0 0 .2em var(--ink-2);border-radius:.3em;padding:.6em .8em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;height:100%;overflow:hidden;font-size:24px;background:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cv{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
+#place[hidden]{display:none}
+#tags{position:absolute;left:0;top:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink-2);color:#fff;border:2px solid var(--ink);padding:0 .4em;font-size:.75em;line-height:1.4;white-space:nowrap;min-width:5.4em;text-align:left}
+#hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
+#hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
+#count{color:var(--gold)!important}
+#count:empty{display:none}
+#mBtn{display:none}
+</style>
+<main id="stage">
+  <canvas id="cv" aria-label="게임 화면"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="place" class="box" hidden></div>
+  <div id="hud">
+    <span id="count"></span>
+    <span id="keys">Q 메뉴 · T 지도 · Z 선택 · X 취소</span>
+    <button id="mBtn" type="button" tabindex="-1">메뉴</button>
+  </div>
+
+<style>
+#menu{position:absolute;right:.4em;top:2.4em;display:flex;flex-direction:column;gap:.2em;min-width:9em;z-index:6}
+#menu[hidden],#book[hidden],#dlg[hidden]{display:none}
+#menu button,#dBtns button{background:none;border:0;padding:0 0 0 1em;position:relative;text-align:left}
+#menu button.sel::before,#dBtns button.sel::before{content:"▶";position:absolute;left:0}
+.ico{width:.8em;height:.8em;margin-right:.35em;vertical-align:-.05em;image-rendering:pixelated;image-rendering:crisp-edges}
+#mapInfo{position:absolute;left:.4em;right:.4em;top:.4em;max-width:36em;margin:0 auto;z-index:6;padding:.3em .8em;text-align:center}
+#mapInfo[hidden]{display:none}
+#mapName{overflow-wrap:anywhere}
+#mapKeys{font-size:.5em;line-height:1.6;color:var(--line)}
+@media (max-width:700px){#mapKeys{font-size:.75em}}
+.mapping #hud,.mapping #place{display:none!important}
+#book{position:absolute;left:.4em;right:.4em;top:.4em;bottom:.4em;max-width:36em;margin:0 auto;display:flex;flex-direction:column;z-index:7}
+#book h2{font-size:1em;font-weight:400;margin:0 0 .3em;border-bottom:.1em solid var(--ink-2)}
+#list{flex:1;min-height:0;overflow-y:auto}
+#status{padding:.4em 0}
+#status[hidden]{display:none}
+.q{position:relative;padding:.3em .3em .4em 1.2em;border-bottom:.1em dashed var(--line);cursor:pointer}
+.q.sel{background:#fff}
+.q.sel::before{content:"▶";position:absolute;left:.1em;top:.3em}
+.q .town{color:var(--line);font-size:.5em;line-height:1.6}
+.q h3{font-size:1em;font-weight:400;margin:0;overflow-wrap:anywhere}
+.pips{display:flex;gap:.12em;margin:.2em 0}
+.pips i{flex:1;height:.3em;background:var(--line);border:.04em solid var(--ink-2)}
+.pips i.done{background:var(--mint)}.pips i.now{background:var(--gold)}
+.q .lbl{color:var(--red);font-size:.5em;line-height:1.6}
+.q .todo{margin:0;overflow-wrap:anywhere}
+.q.clear .lbl{color:var(--mint)}
+.q .rep{margin:.3em 0 0;font-size:.5em;line-height:1.6;color:var(--line);overflow-wrap:anywhere}
+#bookKeys{font-size:.5em;line-height:1.6;padding-top:.4em;color:var(--line)}
+@media (max-width:700px){.q .town,.q .lbl,.q .rep,#bookKeys{font-size:.75em}}
+</style>
+  <div id="menu" class="box" role="menu" hidden></div>
+  <div id="mapInfo" class="box" aria-live="polite" hidden><div id="mapName"></div><div id="mapKeys">방향키로 마을 고르기 · 선택하면 이동 · 취소로 닫기</div></div>
+  <section id="book" class="box" aria-label="퀘스트 수첩" hidden>
+    <h2>퀘스트 수첩 · 내가 할 일</h2>
+    <div id="status">퀘스트를 불러오는 중이에요…</div>
+    <div id="list"></div>
+    <div id="bookKeys">방향키로 고르고, 선택하면 그 마을로 이동해요. 취소로 돌아가요.</div>
+  </section>
+
+<style>
+#dlg{position:absolute;left:.4em;right:.4em;bottom:.4em;max-width:36em;margin:0 auto;z-index:5}
+#dName{display:inline-block;background:var(--ink-2);color:var(--gold);padding:0 .4em}
+#dChap{margin:0;color:var(--red)}
+#dText{margin:0;min-height:2.8em;white-space:pre-wrap;overflow-wrap:anywhere}
+#dBtns{position:absolute;right:0;bottom:100%;margin-bottom:.3em;display:flex;flex-direction:column;gap:.1em;min-width:7em}
+#dBtns:empty{display:none}
+#dBtns button:disabled{opacity:.5}
+#touch{display:none;position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;user-select:none;-webkit-user-select:none;pointer-events:none;font-size:14px;z-index:9}
+#touch button{pointer-events:auto;background:rgba(42,36,64,.82);color:#fff;border:2px solid var(--ink);touch-action:none}
+#touch button:active{background:var(--line)}
+#pad{display:grid;grid-template:repeat(3,48px)/repeat(3,48px)}
+#pad [data-d=up]{grid-area:1/2}#pad [data-d=left]{grid-area:2/1}#pad [data-d=right]{grid-area:2/3}#pad [data-d=down]{grid-area:3/2}
+#ab{display:flex;gap:10px;align-items:flex-end}
+#aBtn,#bBtn{width:64px;height:64px;border-radius:50%}
+#aBtn{border-color:var(--gold)!important;color:var(--gold)!important;margin-bottom:22px}
+@media (hover:none),(pointer:coarse){
+  #touch{display:flex}#mBtn{display:block}#keys{display:none}
+  #dlg{bottom:176px}#book{bottom:176px}
+}
+</style>
+<style>
+#talk,#edit{position:absolute;left:.4em;right:.4em;top:.4em;bottom:.4em;max-width:40em;margin:0 auto;display:flex;flex-direction:column;z-index:8}
+#talk[hidden],#edit[hidden]{display:none}
+#talk h2,#edit h2{font-size:1em;font-weight:400;margin:0 0 .3em;border-bottom:.1em solid var(--ink-2);overflow-wrap:anywhere}
+#tLog{flex:1;min-height:0;overflow-y:auto;font-size:.75em;line-height:1.5}
+.ln{margin:0 0 .5em;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln b{font-weight:400;color:var(--red)}
+.ln.u b{color:#3f74c9}
+.ln.sys{color:var(--line)}
+.ln small{color:var(--line);font-size:.8em}
+.ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
+#tIn{min-height:3.4em;margin-top:.3em}
+.tag.new{background:var(--gold);color:var(--ink);min-width:0;text-align:center}
+#tIn,#eIn{font:inherit;font-size:.75em;line-height:1.5;color:var(--ink-2);background:#fff;border:.13em solid var(--ink-2);padding:.3em .5em;width:100%;resize:none;border-radius:0}
+#tIn:focus,#eIn:focus{outline:.13em solid var(--gold)}
+#eIn{flex:1;min-height:0}
+.keys{display:flex;flex-wrap:wrap;gap:.3em 1em;align-items:center;justify-content:space-between;font-size:.5em;line-height:1.6;padding-top:.5em;color:var(--line)}
+.keys button{background:var(--ink-2);color:#fff;border:0;padding:.2em .8em;font-size:1.3em}
+#eHelp{font-size:.5em;line-height:1.6;color:var(--line);margin:0 0 .5em}
+@media (max-width:700px){#tLog,#tIn,#eIn{font-size:.9em}.keys,#eHelp{font-size:.75em}}
+.typing #touch,.typing #hud,.typing #place{display:none!important}
+</style>
+  <section id="edit" class="box" aria-label="프로젝트 지시 수정" hidden>
+    <h2 id="eTitle"></h2>
+    <p id="eHelp"></p>
+    <label for="eIn" hidden>GitHub 토큰</label>
+    <textarea id="eIn" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="keys"><span id="eKeys"></span><span><button id="eSave" type="button" tabindex="-1">저장</button> <button id="eClose" type="button" tabindex="-1">취소</button></span></div>
+  </section>
+
+  <section id="talk" class="box" aria-label="대화" hidden>
+    <h2 id="tTitle"></h2>
+    <div id="tLog" aria-live="polite"></div>
+    <label for="tIn" hidden>보낼 말</label>
+    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요"></textarea>
+    <div class="keys"><span id="tKeys"></span><span><button id="tFile" type="button" tabindex="-1">파일</button> <button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">닫기</button></span></div>
+    <input id="tPick" type="file" hidden>
+  </section>
+
+  <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
+    <div id="dName"></div>
+    <p id="dChap"></p>
+    <p id="dText"></p>
+    <div id="dBtns" class="box"></div>
+  </div>
+  <div id="touch">
+    <div id="pad" aria-label="이동 버튼">
+      <button type="button" tabindex="-1" data-d="up" aria-label="위로">▲</button>
+      <button type="button" tabindex="-1" data-d="left" aria-label="왼쪽으로">◀</button>
+      <button type="button" tabindex="-1" data-d="right" aria-label="오른쪽으로">▶</button>
+      <button type="button" tabindex="-1" data-d="down" aria-label="아래로">▼</button>
+    </div>
+    <div id="ab">
+      <button id="bBtn" type="button" tabindex="-1">취소</button>
+      <button id="aBtn" type="button" tabindex="-1">선택</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var T=16,W=46,H=34,VW=160,VH=144,IW=9,IH=7;
+var THEMES={
+  film:  {theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
+  rain:  {theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
+  beat:  {theme:"beat",  color:"#7a4df0",roof:"#7a4df0",ground:"#4b4868",path:"#7d79a8",floor:"#2a2440",floor2:"#4b4868"},
+  forest:{theme:"forest",color:"#a8dc7a",roof:"#ffcf3f",ground:"#2f8a45",path:"#c99a5b",floor:"#63b455",floor2:"#a8dc7a"}
+},THEME_ORDER=["film","rain","beat","forest"],ROOFS=["#1fa6a0","#ff9bc0","#63b455","#c99a5b","#e8604f","#3f74c9","#ffcf3f","#7a4df0"];
+var TOWNS=[],townSig="";
+/* One town per project slot, two per row; every row has its own road, joined by a centre avenue. */
+function makeTowns(specs){
+  TOWNS=specs.map(function(name,i){
+    var b=THEMES[name]||THEMES[THEME_ORDER[i%4]],t={},k;for(k in b)t[k]=b[k];
+    t.slot=i;t.cx=i%2?33:10;t.cy=8+Math.floor(i/2)*18;
+    if(i>=4){t.roof=ROOFS[(i-4)%ROOFS.length];t.color=t.roof}
+    return t;
+  });
+}
+var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","#f2c9a0","#c99a5b","#5f3b20","#2f8a45","#63b455","#a8dc7a","#1fa6a0","#3f74c9","#9bd9ff","#e8604f","#ff9bc0","#ffcf3f","#7a4df0"]
+  .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
+function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=7&&Math.abs(y-t.cy)<=6)return t}return null}
+
+/* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
+var worldNpcs={},SPOTS=[[-3,1],[3,1],[-2,3],[3,3],[-4,0],[5,0]];
+var TLOOKS=[
+  {i:"#ffffff",k:"#ff9bc0",d:"#8fa3b0",s:"#f2c9a0",h:"#e8604f",H:"#5f3b20",q:"#5f3b20",c:"#f6ecd2",t:"#e8604f",l:"#4b4868",b:"#2a2440",e:"#2a2440"},
+  {i:"#9bd9ff",k:"#ff9bc0",d:"#3f74c9",s:"#f6ecd2",h:"#3f74c9",H:"#2a2440",q:"#2a2440",c:"#9bd9ff",t:"#ffffff",l:"#2a2440",b:"#5f3b20",e:"#2a2440"},
+  {i:"#a8dc7a",k:"#c99a5b",d:"#2f8a45",s:"#c99a5b",h:"#63b455",H:"#2a2440",q:"#2a2440",c:"#a8dc7a",t:"#ffcf3f",l:"#5f3b20",b:"#2a2440",e:"#0f1020"},
+  {i:"#ffffff",k:"#ff9bc0",d:"#7d79a8",s:"#f2c9a0",h:"#ffcf3f",H:"#c99a5b",q:"#c99a5b",c:"#ff9bc0",t:"#ffffff",l:"#7a4df0",b:"#ffffff",e:"#2a2440"},
+  {i:"#7d79a8",k:"#ff9bc0",d:"#2a2440",s:"#f6ecd2",h:"#4b4868",H:"#4b4868",q:"#4b4868",c:"#1fa6a0",t:"#ffffff",l:"#2a2440",b:"#e8604f",e:"#2a2440"}
+];
+var map=[],imap=[];
+function buildWorld(specs){
+  makeTowns(specs);
+  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/2)),lastRoad=16+(rows-1)*18;
+  H=lastRoad+7;map=[];
+  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<2||y<2||x>=W-2||y>=H-2)?2:0}
+  function path(x0,y0,x1,y1){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)map[yy][xx]=1}
+  for(i=0;i<rows;i++)path(10,16+i*18,34,17+i*18);
+  path(21,16,22,lastRoad+1);path(19,14,25,19);
+  for(i=0;i<TOWNS.length;i++){
+    var t=TOWNS[i];
+    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);path(t.cx,t.cy+3,t.cx+1,t.cy+8);
+  }
+  for(y=2;y<H-2;y++)for(x=2;x<W-2;x++){
+    if(map[y][x]!==0)continue;
+    var tw=townAt(x,y),p=tw?(tw.theme==="forest"?0.24:0.03):0.08;
+    if(rnd(x,y)<p)map[y][x]=2;
+  }
+  for(i=0;i<rows;i++)for(y=19+i*18;y<=20+i*18;y++)for(x=27;x<=30;x++)if(y<H-2&&map[y][x]!==1)map[y][x]=3;
+  map[15][22]=3;
+  for(i=0;i<TOWNS.length;i++){
+    var b=TOWNS[i];
+    for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
+    map[b.cy-2][b.cx]=6;map[b.cy-1][b.cx-3]=5;
+  }
+}
+buildWorld([null,null,null,null]);
+(function(){
+  var x,y;
+  for(y=0;y<IH;y++){imap[y]=[];for(x=0;x<IW;x++)imap[y][x]=(y===0||y===IH-1||x===0||x===IW-1)?7:10}
+  imap[IH-1][4]=8;for(x=1;x<IW-1;x++)imap[1][x]=9;
+})();
+
+/* ---------- state ---------- */
+var quests=[],bySlot={},status="loading",db=null,busy=false;
+var S={kind:"world",town:null};
+var P={tx:22,ty:17,px:22*T,py:17*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
+var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,trans=null,lastPlace=null,placeTimer=null;
+var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function sw(){return S.kind==="world"?W:IW}
+function sh(){return S.kind==="world"?H:IH}
+function tile(x,y){return S.kind==="world"?map[y][x]:imap[y][x]}
+function npcHere(x,y){return S.kind==="in"&&x===4&&y===2?S.town:null}
+function walkable(x,y){
+  if(x<0||y<0||x>=sw()||y>=sh())return false;var t=tile(x,y);
+  if(S.kind==="world")return(t===0||t===1||t===6)&&!worldNpcs[x+","+y];
+  return(t===10||t===8)&&!npcHere(x,y);
+}
+function place(x,y,dir){P.tx=x;P.ty=y;P.px=x*T;P.py=y*T;P.dir=dir;P.moving=false}
+try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
+
+/* ---------- sound ---------- */
+var AC=null,soundOn=true;
+try{soundOn=localStorage.getItem("plnt-quest-sound")!=="off"}catch(e){}
+function note(f,at,dur,vol){
+  if(!soundOn)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+at;
+    o.type="square";o.frequency.value=f;g.gain.setValueAtTime(vol||.035,t0);g.gain.setValueAtTime(0,t0+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.02);
+  }catch(e){}
+}
+var lastBump=0;
+var sfx={
+  talk:function(){note(660,0,.05);note(880,.05,.05)},
+  move:function(){note(520,0,.03)},
+  cancel:function(){note(330,0,.06)},
+  door:function(){note(392,0,.07);note(294,.08,.09)},
+  bump:function(){var n=Date.now();if(n-lastBump>350){lastBump=n;note(98,0,.06,.05)}},
+  clear:function(){[523,659,784,1047,784,1047].forEach(function(f,i){note(f,i*.09,i===5?.28:.08)})}
+};
+function setSound(on){soundOn=on;try{localStorage.setItem("plnt-quest-sound",on?"on":"off")}catch(e){}renderMenu()}
+
+/* ---------- screen ---------- */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d",{willReadFrequently:true}),stage=document.getElementById("stage");
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135))));
+  VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+"px";cv.style.height=VH*s+"px";
+  ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";SC=s;
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
+resize();
+
+var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="로딩중.";
+function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
+/* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
+function tag(key,lx,ly,text){
+  if(dlgOpen||menuOpen||trans||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
+  tagSeen[key]=1;var e=tagEls[key],tx=text||loadText;
+  if(!e){e=document.createElement("div");e.className=text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
+  var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
+  if(e.style.left!==l)e.style.left=l;if(e.style.top!==t)e.style.top=t;
+  if(e.textContent!==tx)e.textContent=tx;
+}
+function endTags(){for(var k in tagEls)if(!tagSeen[k]){tagEls[k].remove();delete tagEls[k]}}
+var qmap=new Map();
+function quantize(){
+  var img=ctx.getImageData(0,0,VW,VH),d=new Uint32Array(img.data.buffer),i,v,o;
+  for(i=0;i<d.length;i++){
+    v=d[i];o=qmap.get(v);
+    if(o===undefined){
+      var r=v&255,g=(v>>>8)&255,b=(v>>>16)&255,best=0,bd=1e9;
+      for(var k=0;k<PAL.length;k++){var p=PAL[k],dd=(r-p[0])*(r-p[0])+(g-p[1])*(g-p[1])+(b-p[2])*(b-p[2]);if(dd<bd){bd=dd;best=k}}
+      p=PAL[best];o=((255<<24)|(p[2]<<16)|(p[1]<<8)|p[0])>>>0;
+      if(qmap.size>30000)qmap.clear();qmap.set(v,o);
+    }
+    d[i]=o;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawGround(x,y,sx,sy,time){
+  var t=map[y][x],tw=townAt(x,y),r=rnd(x,y),g=tw?tw.ground:"#63b455";
+  if(t===1||t===6){
+    R(sx,sy,T,T,tw?tw.path:"#f2c9a0");
+    var pd=tw&&tw.theme==="beat"?"#4b4868":tw&&tw.theme==="rain"?"#7d79a8":"#c99a5b";
+    R(sx+2,sy+3,1,1,pd);R(sx+10,sy+3,1,1,pd);R(sx+6,sy+7,1,1,pd);R(sx+14,sy+7,1,1,pd);R(sx+2,sy+11,1,1,pd);R(sx+10,sy+11,1,1,pd);R(sx+6,sy+15,1,1,pd);R(sx+14,sy+15,1,1,pd);
+    if(r<.18){R(sx+4,sy+9,3,1,pd);R(sx+5,sy+10,2,1,pd)}
+    if(tw&&tw.theme==="beat"&&(x+y)%4===0)R(sx+7,sy+7,2,2,r<.5?"#ff9bc0":"#9bd9ff");
+    return;
+  }
+  if(t===3){
+    R(sx,sy,T,T,"#3f74c9");var o=reduce?0:((time/400+x)|0)%2;
+    R(sx+2+o*3,sy+4,5,1,"#9bd9ff");R(sx+8-o*2,sy+10,5,1,"#9bd9ff");return;
+  }
+  R(sx,sy,T,T,g);
+  if(tw&&tw.theme==="beat"){if(r<.2)R(sx+5,sy+6,1,1,"#7d79a8");return}
+  var dk=g==="#63b455"?"#2f8a45":g==="#a8dc7a"?"#63b455":g==="#2f8a45"?"#63b455":"#2f8a45";
+  R(sx+1,sy+1,1,1,dk);R(sx+9,sy+1,1,1,dk);R(sx+5,sy+5,1,1,dk);R(sx+13,sy+5,1,1,dk);R(sx+1,sy+9,1,1,dk);R(sx+9,sy+9,1,1,dk);R(sx+5,sy+13,1,1,dk);R(sx+13,sy+13,1,1,dk);
+  if(t===0&&r>.45&&r<=.86){R(sx+3,sy+8,1,3,dk);R(sx+5,sy+6,1,5,dk);R(sx+7,sy+8,1,3,dk);R(sx+10,sy+10,1,3,dk);R(sx+12,sy+8,1,5,dk);R(sx+14,sy+10,1,3,dk)}
+  if(t===0&&r>.86){
+    var fc=tw&&tw.theme==="film"?"#ff9bc0":tw&&tw.theme==="forest"?"#ffcf3f":tw&&tw.theme==="rain"?"#9bd9ff":"#ffffff";
+    R(sx+6,sy+6,3,3,fc);R(sx+7,sy+7,1,1,"#e8604f");
+  }
+}
+function drawTree(sx,sy,x,y){
+  var tw=townAt(x,y),dark=tw&&(tw.theme==="forest"||tw.theme==="beat");
+  var o="#2a2440",c1=dark?"#2f8a45":"#2f8a45",c2=dark?"#2f8a45":"#63b455",c3=dark?"#63b455":"#a8dc7a";
+  R(sx+5,sy+10,6,6,o);R(sx+6,sy+10,4,5,"#5f3b20");R(sx+7,sy+11,1,3,"#c99a5b");
+  var rows=[[5,6],[3,10],[2,12],[1,14],[0,16],[0,16],[0,16],[0,16],[0,16],[0,16],[1,14],[1,14],[2,12],[4,8]];
+  for(var i=0;i<rows.length;i++)R(sx+rows[i][0],sy-7+i,rows[i][1],1,o);
+  for(i=1;i<rows.length-1;i++)R(sx+rows[i][0]+1,sy-7+i,rows[i][1]-2,1,i>8?c1:c2);
+  R(sx+4,sy-4,4,1,c3);R(sx+3,sy-3,3,1,c3);R(sx+3,sy-2,2,2,c3);R(sx+9,sy-3,2,1,c3);
+  R(sx+10,sy,3,1,c1);R(sx+11,sy+1,3,2,c1);R(sx+6,sy+2,2,1,c1);R(sx+3,sy+3,2,1,c1);
+}
+function drawSign(sx,sy,c){R(sx+7,sy+8,2,8,"#5f3b20");R(sx+2,sy+1,12,8,"#5f3b20");R(sx+3,sy+2,10,6,"#f6ecd2");R(sx+5,sy+4,6,2,c)}
+function icon(theme,ix,iy,rf){
+  var i;
+  if(theme==="film"){R(ix,iy+4,16,10,"#2a2440");R(ix,iy,16,4,"#ffffff");for(i=0;i<4;i++)R(ix+1+i*4,iy,2,4,"#2a2440");R(ix+3,iy+7,10,1,"#ffffff");R(ix+3,iy+10,7,1,"#ffffff")}
+  else if(theme==="rain"){R(ix+1,iy+3,14,5,"#ffcf3f");R(ix+3,iy+1,10,2,"#ffcf3f");R(ix+7,iy+8,2,6,"#ffffff");R(ix+5,iy+13,3,1,"#ffffff");R(ix+3,iy+10,1,2,"#9bd9ff");R(ix+12,iy+11,1,2,"#9bd9ff")}
+  else if(theme==="beat"){R(ix+6,iy,4,14,"#ffcf3f");R(ix,iy+5,16,4,"#ffcf3f");R(ix+3,iy+2,10,10,"#ffcf3f");R(ix+6,iy+5,4,4,"#ffffff")}
+  else{R(ix+10,iy,2,11,"#ffffff");R(ix+10,iy,5,3,"#ffffff");R(ix+5,iy+9,7,5,"#ffffff");R(ix+6,iy+10,4,2,rf)}
+}
+function drawBuilding(t,sx,sy){
+  var w=5*T,rf=t.roof;
+  R(sx,sy+20,w,28,"#f6ecd2");R(sx,sy+44,w,4,"#c99a5b");
+  R(sx-3,sy,w+6,22,rf);R(sx-3,sy+18,w+6,4,"#2a2440");R(sx-3,sy,w+6,2,"#ffffff");
+  R(sx+33,sy+29,14,19,"#2a2440");R(sx+35,sy+31,10,17,"#5f3b20");R(sx+43,sy+40,1,2,"#ffcf3f");
+  R(sx+8,sy+27,14,11,"#2a2440");R(sx+9,sy+28,12,9,"#9bd9ff");
+  R(sx+58,sy+27,14,11,"#2a2440");R(sx+59,sy+28,12,9,"#9bd9ff");
+  var i,o="#2a2440";
+  for(i=0;i<11;i++){if(i<4||i>5)R(sx-1+i*8,sy+6,4,1,o);R(sx+3+i*8>sx+w?sx+w:sx+3+i*8,sy+12,4,1,o)}
+  R(sx+26,sy,28,18,o);R(sx+27,sy+1,26,16,rf);
+  for(i=0;i<5;i++){R(sx+3+i*17,sy+24,3,1,"#c99a5b");R(sx+10+i*15,sy+41,3,1,"#c99a5b")}
+  R(sx+7,sy+38,16,4,o);R(sx+8,sy+39,14,2,"#5f3b20");R(sx+9,sy+37,2,2,"#e8604f");R(sx+13,sy+37,2,2,"#ff9bc0");R(sx+17,sy+37,2,2,"#ffcf3f");
+  R(sx+57,sy+38,16,4,o);R(sx+58,sy+39,14,2,"#5f3b20");R(sx+59,sy+37,2,2,"#ffcf3f");R(sx+63,sy+37,2,2,"#e8604f");R(sx+67,sy+37,2,2,"#ff9bc0");
+  R(sx+14,sy+28,1,9,o);R(sx+64,sy+28,1,9,o);R(sx+10,sy+29,2,1,"#ffffff");R(sx+60,sy+29,2,1,"#ffffff");
+  icon(t.theme,sx+32,sy+2,rf);
+}
+function furniture(t,x,sx,sy){
+  var o="#2a2440",i;
+  if(x===1||x===2){
+    R(sx,sy,16,16,o);R(sx+1,sy+1,14,14,"#5f3b20");R(sx+1,sy+5,14,1,o);R(sx+1,sy+10,14,1,o);
+    var bc=["#e8604f","#3f74c9","#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#f6ecd2"];
+    for(i=0;i<6;i++){R(sx+2+i*2,sy+2,1,3,bc[(i+x)%7]);R(sx+3+i*2,sy+7,1,3,bc[(i*3+x)%7]);if(i<4)R(sx+2+i*3,sy+12,2,3,bc[(i*2+x+1)%7])}
+  }else if(x===4){
+    R(sx,sy,16,12,o);R(sx+1,sy+1,14,10,"#c99a5b");R(sx+2,sy+2,5,4,"#f6ecd2");R(sx+8,sy+2,6,3,t.color);R(sx+3,sy+7,4,3,"#ffcf3f");R(sx+9,sy+6,5,4,"#f6ecd2");
+    R(sx+3,sy+2,1,1,"#e8604f");R(sx+10,sy+6,1,1,"#e8604f");R(sx+2,sy+12,2,4,o);R(sx+12,sy+12,2,4,o);
+  }else if(x===6){
+    R(sx,sy+8,16,8,o);R(sx+1,sy+9,14,6,"#c99a5b");R(sx+1,sy+9,14,1,"#f2c9a0");
+    R(sx+3,sy,10,8,o);R(sx+4,sy+1,8,5,t.color);R(sx+5,sy+2,3,1,"#ffffff");R(sx+7,sy+8,2,1,o);
+    R(sx+4,sy+11,8,2,"#f6ecd2");R(sx+5,sy+11,1,1,o);R(sx+7,sy+11,1,1,o);R(sx+9,sy+11,1,1,o);R(sx+13,sy+11,2,2,"#e8604f");
+  }else if(x===7){
+    R(sx+4,sy+9,8,7,o);R(sx+5,sy+10,6,5,"#e8604f");R(sx+5,sy+10,6,1,"#ff9bc0");
+    R(sx+2,sy+1,12,9,o);R(sx+3,sy+2,10,7,"#2f8a45");R(sx+4,sy+2,4,2,"#a8dc7a");R(sx+9,sy+5,3,2,"#63b455");R(sx+5,sy+6,2,2,"#63b455");
+  }else{
+    var a=x===3;
+    if(t.theme==="film"){if(a){R(sx+7,sy+9,2,6,o);R(sx+3,sy+15,10,1,o);R(sx+1,sy+2,12,7,o);R(sx+2,sy+3,10,5,"#4b4868");R(sx+12,sy+4,3,3,"#9bd9ff");R(sx+3,sy,3,3,o);R(sx+8,sy,3,3,o)}else{R(sx+7,sy+8,2,7,o);R(sx+4,sy+15,8,1,o);R(sx+2,sy,12,9,o);R(sx+3,sy+1,10,7,"#ffcf3f");R(sx+5,sy+3,6,3,"#ffffff")}}
+    else if(t.theme==="rain"){if(a){R(sx+3,sy+7,10,9,o);R(sx+4,sy+8,8,7,"#3f74c9");R(sx+5,sy,1,9,"#e8604f");R(sx+4,sy,3,1,"#e8604f");R(sx+9,sy+1,1,8,"#ffcf3f");R(sx+8,sy+1,3,1,"#ffcf3f")}else{R(sx+2,sy+2,12,13,o);R(sx+3,sy+3,10,11,"#9bd9ff");R(sx+3,sy+9,10,5,"#3f74c9");R(sx+5,sy+5,1,2,"#ffffff");R(sx+9,sy+4,1,2,"#ffffff");R(sx+7,sy+11,2,1,"#9bd9ff")}}
+    else if(t.theme==="beat"){R(sx+1,sy,14,16,o);R(sx+2,sy+1,12,14,"#4b4868");R(sx+5,sy+2,6,4,o);R(sx+6,sy+3,4,2,"#7d79a8");R(sx+3,sy+7,10,8,o);R(sx+4,sy+8,8,6,"#7d79a8");R(sx+6,sy+10,4,2,a?"#ff9bc0":"#9bd9ff")}
+    else{if(a){R(sx,sy+5,16,9,o);R(sx+1,sy+6,14,7,"#4b4868");for(i=0;i<7;i++)R(sx+1+i*2,sy+9,1,4,"#ffffff");R(sx+2,sy+7,3,1,"#9bd9ff");R(sx+7,sy+7,2,1,"#e8604f");R(sx+2,sy+14,2,2,o);R(sx+12,sy+14,2,2,o)}else{R(sx+6,sy+9,4,7,"#5f3b20");R(sx+1,sy+1,14,9,o);R(sx+2,sy+2,12,7,"#e8604f");R(sx+4,sy+3,2,2,"#ffffff");R(sx+9,sy+4,3,2,"#ffffff");R(sx+6,sy+6,2,1,"#ffffff")}}
+  }
+}
+function drawRoom(t,camX,camY){
+  var x,y,sx,sy,o="#2a2440";
+  for(y=0;y<IH;y++)for(x=0;x<IW;x++){
+    sx=x*T-camX;sy=y*T-camY;var m=imap[y][x];
+    if(m===7){
+      if(y===0){R(sx,sy,T,T,"#f6ecd2");R(sx,sy,T,4,t.roof);R(sx,sy+4,T,1,o);R(sx,sy+14,T,2,"#5f3b20");R(sx+((x*5)%9)+2,sy+8,3,1,"#c99a5b");
+        if(x===2||x===6){R(sx+2,sy+5,12,8,o);R(sx+3,sy+6,10,6,"#9bd9ff");R(sx+8,sy+6,1,6,o);R(sx+4,sy+7,2,1,"#ffffff")}
+        if(x===4){R(sx+1,sy+4,14,10,o);icon(t.theme,sx,sy,t.roof)}
+      }else R(sx,sy,T,T,o);
+      continue;
+    }
+    R(sx,sy,T,T,t.floor2);
+    R(sx,sy+3,T,1,t.floor);R(sx,sy+7,T,1,t.floor);R(sx,sy+11,T,1,t.floor);R(sx,sy+15,T,1,t.floor);
+    R(sx+((x*5+y*3)%11)+2,sy,1,3,t.floor);R(sx+((x*7+y)%10)+3,sy+8,1,3,t.floor);R(sx+((x*3+y*5)%12)+1,sy+4,1,3,t.floor);
+    if(m===8){R(sx,sy+2,16,13,o);R(sx+1,sy+3,14,11,"#e8604f");R(sx+3,sy+5,10,7,"#ffcf3f");R(sx+5,sy+7,6,3,"#e8604f")}
+    if(m===9)furniture(t,x,sx,sy);
+  }
+  sx=3*T-camX+2;sy=3*T-camY+3;
+  R(sx,sy,3*T-4,2*T-6,o);R(sx+1,sy+1,3*T-6,2*T-8,t.roof);R(sx+3,sy+3,3*T-10,2*T-12,"#f6ecd2");R(sx+5,sy+5,3*T-14,2*T-16,t.roof);
+  for(x=0;x<5;x++)R(sx+7+x*7,sy+2*T-17>>0,3,1,"#f6ecd2");
+}
+var SPR={
+  down:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..",".pohhhhhhhhhhop.",".pohHHHHHHHHhop.",".possessssessop.",".possessssessop.","..osksssssskso..","...oossssssoo...","...occcttccco...","..osccccccccso..","..oocddddddoo...","....olloollo....","....obboobbo....",".....oo..oo....."],
+  up:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..",".pohhhhhhhhhhop.",".pohhhhhhhhhhop.",".poHHHHHHHHHHop.",".poHHHHHHHHHHop.","..oHHHHHHHHHHo..","...ooHHHHHHoo...","...occcccccco...","..osccccccccso..","..oocccccccoo...","....olloollo....","....obboobbo....",".....oo..oo....."],
+  side:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..","..ohhhhhhqqhho..","..ohHHHHHqqhHo..","..osessssqqHHo..","..osessssssHHo..","..oskssssssHo...","...oosssssoo....","....occcccco....","....ocsccco.....","....occcccco....",".....ollllo.....",".....obbbbo.....","......oooo......"],
+  step:["....olloollo....",".....oo.obbo....",".........oo....."],
+  sideStep:["....olloollo....","....obbo.obbo...",".....oo...oo...."]
+};
+function drawChar(sx,sy,dir,frame,o){
+  var side=dir==="left"||dir==="right",base=dir==="down"?SPR.down:dir==="up"?SPR.up:SPR.side,flip=dir==="right";
+  var step=frame%2===1,legs=step?(side?SPR.sideStep:SPR.step):null,mir=!side&&frame===3;
+  if(o.acc==="umbrella"){R(sx+14,sy-2,1,13,"#5f3b20");R(sx+7,sy-5,14,3,"#2a2440");R(sx+8,sy-5,12,2,"#3f74c9");R(sx+10,sy-6,8,1,"#9bd9ff")}
+  if(o.acc==="antenna"){R(sx+8,sy-2,1,3,"#2a2440");R(sx+7,sy-4,3,2,"#e8604f")}
+  for(var y=1;y<16;y++){
+    var row=legs&&y>=13?legs[y-13]:base[y];
+    for(var x=0;x<16;x++){
+      var ch=row.charAt(x);if(ch===".")continue;
+      var c=ch==="o"?"#2a2440":o[ch];if(!c)continue;
+      var px=(flip||(mir&&y>=13))?15-x:x;
+      ctx.fillStyle=c;ctx.fillRect(sx+px,sy+y,1,1);
+    }
+  }
+  if(o.shades&&dir==="down"){R(sx+4,sy+6,8,2,"#0f1020");R(sx+7,sy+6,2,1,o.s)}
+  if(o.acc==="mega"&&dir==="down"){R(sx+12,sy+10,1,3,"#2a2440");R(sx+13,sy+10,2,3,"#ffcf3f");R(sx+15,sy+9,1,5,"#e8604f")}
+}
+var LOOK={
+  hero:{i:"#9bd9ff",k:"#ff9bc0",d:"#f6ecd2",s:"#f2c9a0",h:"#1fa6a0",H:"#5f3b20",p:"#e8604f",q:"#e8604f",c:"#ffffff",t:"#1fa6a0",l:"#3f74c9",b:"#e8604f",e:"#2a2440"},
+  film:{i:"#7d79a8",k:"#ff9bc0",d:"#4b4868",s:"#f2c9a0",h:"#4b4868",H:"#2a2440",q:"#2a2440",c:"#7d79a8",t:"#ff9bc0",l:"#4b4868",b:"#2a2440",e:"#2a2440",acc:"mega"},
+  rain:{i:"#ffffff",k:"#ff9bc0",d:"#c99a5b",s:"#f6ecd2",h:"#ffcf3f",H:"#ffcf3f",p:"#ffcf3f",q:"#ffcf3f",c:"#ffcf3f",t:"#ffffff",l:"#3f74c9",b:"#e8604f",e:"#2a2440",acc:"umbrella"},
+  beat:{i:"#ff9bc0",k:"#c99a5b",d:"#4b4868",s:"#c99a5b",h:"#7a4df0",H:"#2a2440",p:"#ff9bc0",q:"#ff9bc0",c:"#7a4df0",t:"#ffcf3f",l:"#4b4868",b:"#ffffff",e:"#0f1020",shades:true},
+  forest:{i:"#8fa3b0",k:"#8fa3b0",d:"#63b455",s:"#8fa3b0",h:"#4b4868",H:"#4b4868",p:"#e8604f",q:"#4b4868",c:"#a8dc7a",t:"#ffffff",l:"#4b4868",b:"#2a2440",e:"#9bd9ff",acc:"antenna"}
+};
+var ACTS={edit:1,music:1,write:1,draw:1,render:1,laptop:1};
+function actOf(o,text,theme){
+  if(ACTS[o])return o;
+  var s=String(text||"").toLowerCase();
+  if(/편집|컷|합본|영상|자막|mv|video|edit/.test(s))return"edit";
+  if(/가사|글|문서|기획|시나리오|대본|스크립트|작성|정리|script|doc|lyric/.test(s))return"write";
+  if(/캐릭터|시트|이미지|그림|디자인|시안|포스터|image|design/.test(s))return"draw";
+  if(/렌더|프리비즈|블렌더|생성|render|3d/.test(s))return"render";
+  if(/음악|곡|비트|믹스|마스터|수노|작곡|beat|mix|song|suno/.test(s))return"music";
+  return theme==="film"||theme==="rain"?"edit":theme==="beat"||theme==="forest"?"music":"laptop";
+}
+/* A busy character sits behind a little desk and does its job: each kind of work has its own tool and its own bits flying up. */
+function drawWork(sx,sy,act,time,seed){
+  var o="#2a2440",t=reduce?0:time+seed*137,ph=(t/1100)%1,i,k;
+  R(sx-2,sy+9,20,7,o);R(sx-1,sy+10,18,5,"#c99a5b");R(sx-1,sy+10,18,1,"#f2c9a0");
+  if(act==="edit"){
+    R(sx+3,sy+5,10,7,o);R(sx+4,sy+6,8,4,"#4b4868");R(sx+7,sy+12,2,1,o);
+    R(sx+5,sy+7,2,1,["#9bd9ff","#ff9bc0","#ffcf3f"][((t/260)|0)%3]);
+    for(k=0;k<3;k++){var p=(ph+k/3)%1,fx=sx+15+k,fy=Math.round(sy+4-p*14);R(fx,fy,5,4,o);R(fx+1,fy+1,3,2,["#9bd9ff","#ff9bc0","#ffcf3f"][k]);}
+  }else if(act==="music"){
+    R(sx,sy+7,16,4,o);R(sx+1,sy+8,14,2,"#ffffff");for(i=0;i<6;i++)R(sx+2+i*2+(i>2?1:0),sy+8,1,1,o);
+    var key=((t/200)|0)%6;R(sx+2+key*2,sy+9,1,1,"#e8604f");
+    for(k=0;k<2;k++){var q=(ph+k/2)%1,nx=sx+(k?15:-3)+Math.round(Math.sin(q*6.3)*2),ny=Math.round(sy+3-q*13),nc=k?"#ffcf3f":"#ff9bc0";R(nx+2,ny,1,5,o);R(nx,ny+3,3,2,o);R(nx+3,ny,2,1,o);R(nx+1,ny+4,1,1,nc)}
+  }else if(act==="draw"){
+    R(sx+9,sy-2,9,11,o);R(sx+10,sy-1,7,9,"#ffffff");R(sx+13,sy+9,1,2,o);
+    var n=((t/450)|0)%6,dab=[[11,0,"#e8604f"],[14,1,"#3f74c9"],[12,3,"#ffcf3f"],[15,4,"#63b455"],[11,6,"#ff9bc0"]];
+    for(i=0;i<Math.min(n,5);i++)R(sx+dab[i][0],sy+dab[i][1],2,2,dab[i][2]);
+    R(sx+7,sy+6+(((t/220)|0)%2),3,1,"#5f3b20");R(sx+9,sy+6+(((t/220)|0)%2),1,1,"#e8604f");
+  }else if(act==="write"){
+    R(sx+2,sy+7,11,6,o);R(sx+3,sy+8,9,4,"#ffffff");
+    var ln=((t/300)|0)%4;for(i=0;i<ln;i++)R(sx+4,sy+8+i,5+((i*3)%3),1,"#8fa3b0");
+    var px=sx+4+(((t/90)|0)%7);R(px,sy+4,1,4,"#ffcf3f");R(px,sy+8,1,1,o);R(px,sy+3,1,1,"#ff9bc0");
+    if(ph<.5){R(sx+15,Math.round(sy+2-ph*10),4,5,o);R(sx+16,Math.round(sy+3-ph*10),2,3,"#ffffff")}
+  }else if(act==="render"){
+    R(sx+2,sy+5,12,7,o);R(sx+3,sy+6,10,2,"#4b4868");R(sx+3,sy+9,10,2,"#0f1020");R(sx+3,sy+9,1+(((t/160)|0)%10),2,"#a8dc7a");
+    R(sx+4,sy+6,1,1,((t/200)|0)%2?"#e8604f":"#a8dc7a");
+    var gx=sx+15,gy=sy-4,g=((t/180)|0)%2;R(gx+1,gy+1,4,4,o);R(gx+2,gy+2,2,2,"#ffcf3f");
+    if(g){R(gx+2,gy-1,2,2,o);R(gx+2,gy+5,2,2,o);R(gx-1,gy+2,2,2,o);R(gx+5,gy+2,2,2,o)}else{R(gx,gy,2,2,o);R(gx+4,gy,2,2,o);R(gx,gy+4,2,2,o);R(gx+4,gy+4,2,2,o)}
+  }else{
+    R(sx+3,sy+6,10,6,o);R(sx+4,sy+7,8,4,"#7d79a8");R(sx+7,sy+8,2,2,((t/350)|0)%2?"#ffffff":"#9bd9ff");
+    for(k=0;k<2;k++){var z=(ph+k/2)%1,zx=sx+(k?16:-3),zy=Math.round(sy+3-z*12);R(zx+1,zy,1,3,"#ffcf3f");R(zx,zy+1,3,1,"#ffcf3f")}
+  }
+}
+function marker(mx,my,done){
+  var c=done?"#a8dc7a":"#ffcf3f";
+  R(mx-1,my-1,10,12,"#2a2440");R(mx,my,8,10,c);R(mx+2,my+10,3,2,"#2a2440");
+  if(done){R(mx+2,my+4,1,2,"#2a2440");R(mx+3,my+6,1,1,"#2a2440");R(mx+4,my+4,1,2,"#2a2440");R(mx+5,my+2,1,2,"#2a2440")}
+  else{R(mx+3,my+2,2,4,"#2a2440");R(mx+3,my+7,2,2,"#2a2440")}
+}
+
+function frame(time){
+  update(time);
+  tagSeen={};loadText="로딩중"+"...".slice(0,reduce?3:1+((time/450)|0)%3);
+  if(mode==="map"){endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
+  var camX,camY,x,y,i,t,q,bo;
+  R(0,0,VW,VH,"#0f1020");
+  if(S.kind==="world"){
+    camX=W*T<=VW?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH?Math.round((H*T-VH)/2):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
+    var x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(W-1,Math.ceil((camX+VW)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(H-1,Math.ceil((camY+VH)/T)+1);
+    for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)drawGround(x,y,x*T-camX,y*T-camY,time);
+    for(i=0;i<TOWNS.length;i++){t=TOWNS[i];drawBuilding(t,(t.cx-2)*T-camX,(t.cy-4)*T-camY)}
+    for(y=y0;y<=y1;y++){
+      for(x=x0;x<=x1;x++){
+        var m=map[y][x];
+        if(m===2)drawTree(x*T-camX,y*T-camY,x,y);
+        else if(m===5){var st=townAt(x,y);drawSign(x*T-camX,y*T-camY,st?st.color:"#ffffff")}
+        var wn=worldNpcs[x+","+y];
+        if(wn){
+          var wd=(Math.abs(P.tx-x)+Math.abs(P.ty-y)===1)?(P.tx<x?"left":P.tx>x?"right":P.ty<y?"up":"down"):"down";
+          var busyN=wn.thread.status==="working";
+          drawChar(x*T-camX,y*T-camY-3+(busyN&&!reduce&&((time/300+x)|0)%2?1:0),busyN?"down":wd,0,wn.look);
+          var wq=bySlot[wn.town.slot],wnew=wq?unread(wq,wn.thread.name):0;
+          if(busyN){drawWork(x*T-camX,y*T-camY-3,actOf(wn.thread.activity,wn.thread.name+" "+wn.thread.summary,wn.town.theme),time,x*7+y);tag("n"+x+"_"+y,x*T-camX+8,y*T-camY-18)}
+          else if(wnew){tag("r"+x+"_"+y,x*T-camX+8,y*T-camY-16,"답장!")}
+          else if(wn.thread.status==="waiting"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
+            R(wx-1,wy-1,10,9,"#2a2440");R(wx,wy,8,7,wait?"#ffcf3f":"#ffffff");
+            if(wait){R(wx+3,wy+1,2,3,"#2a2440");R(wx+3,wy+5,2,1,"#2a2440")}else{R(wx+1,wy+3,1,1,"#2a2440");R(wx+3,wy+3,1,1,"#2a2440");R(wx+5,wy+3,1,1,"#2a2440")}}
+        }
+      }
+      if(Math.ceil(P.py/T)===y)drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
+    }
+    for(i=0;i<TOWNS.length;i++){
+      t=TOWNS[i];q=bySlot[t.slot];if(!q)continue;
+      bo=reduce?0:Math.round(Math.sin(time/250+i)*2);
+      if(working(q))tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
+      if(unread(q,""))tag("u"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+(working(q)?48:35),"답장!");
+    }
+    var here=townAt(P.tx,P.ty);
+    if(here&&here.theme==="rain"&&!reduce){
+      ctx.fillStyle="#9bd9ff";
+      for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
+    }
+  }else{
+    camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
+    drawRoom(t,camX,camY);
+    var nd=(Math.abs(P.tx-4)+Math.abs(P.ty-2)===1)?(P.tx<4?"left":P.tx>4?"right":"down"):"down";
+    var cq=bySlot[t.slot],cbusy=working(cq);
+    drawChar(4*T-camX,2*T-camY-3+(cbusy&&!reduce&&((time/300)|0)%2?1:0),cbusy?"down":nd,0,LOOK[t.theme]);
+    if(cbusy)drawWork(4*T-camX,2*T-camY-3,actOf(cq.activity,cq.name+" "+cq.report,t.theme),time,3);
+    drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
+    q=bySlot[t.slot];
+    if(q&&!dlgOpen&&unread(q,""))tag("inr",4*T-camX+8,2*T-camY-(working(q)?33:30),"답장!");
+    if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);if(working(q))tag("in",4*T-camX+8,2*T-camY-20);else marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
+  }
+  for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
+  if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
+  endTags();quantize();
+  requestAnimationFrame(frame);
+}
+var last=0;
+function go(fn){if(trans)return;trans={p:0,phase:0,fn:fn};sfx.door()}
+function update(time){
+  var dt=Math.min(50,time-last);last=time;
+  if(trans){
+    trans.p+=dt/(reduce?1:170);
+    if(trans.p>=1){if(trans.phase===0){trans.fn();trans.phase=1;trans.p=0}else trans=null}
+    return;
+  }
+  if(P.moving){
+    P.prog+=dt/150;P.step+=dt/60;
+    if(P.prog>=1){
+      P.tx+=P.fx;P.ty+=P.fy;P.px=P.tx*T;P.py=P.ty*T;P.moving=false;
+      var tl=tile(P.tx,P.ty);
+      if(S.kind==="world"){
+        if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw,5)})}
+        else{try{localStorage.setItem("plnt-quest-pos",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
+      }else if(tl===8)go(leave);
+    }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
+  }
+  if(!P.moving&&held&&!dlgOpen&&!menuOpen){
+    var d=DIRS[held];P.dir=held;
+    if(walkable(P.tx+d[0],P.ty+d[1])){P.fx=d[0];P.fy=d[1];P.prog=0;P.moving=true}else sfx.bump();
+  }
+}
+function enter(t,y){S={kind:"in",town:t};place(4,y,"up");showPlace(t,true)}
+function leave(){var t=S.town;S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
+var placeEl=document.getElementById("place");
+function showPlace(t,inside){
+  var q=t&&bySlot[t.slot];if(!t){return}
+  placeEl.textContent=(q?(q.town||q.name):"빈 마을")+(inside&&q?" · "+q.name:"");placeEl.hidden=false;
+  clearTimeout(placeTimer);placeTimer=setTimeout(function(){placeEl.hidden=true},2200);
+}
+function checkPlace(){var t=townAt(P.tx,P.ty);if(t!==lastPlace){lastPlace=t;if(t)showPlace(t,false)}}
+function travel(slot){
+  var t=TOWNS[slot];if(!t||trans)return;
+  closeDlg();closeMenu();go(function(){enter(t,3)});
+}
+
+/* ---------- input: everything works from the keyboard ---------- */
+var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
+function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
+function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
+function press(k){
+  if(mode==="edit"||mode==="talk")return true;
+  if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
+  if(dlgOpen){
+    var bs=dBtns.querySelectorAll("button");
+    if(KEY[k]){if(bs.length){var dir=KEY[k];btnIdx=(btnIdx+((dir==="left"||dir==="up")?bs.length-1:1))%bs.length;markBtn();sfx.move()}return true}
+    if(isOK(k)){if(typing){finishTyping()}else if(bs[btnIdx]&&!bs[btnIdx].disabled)bs[btnIdx].click();return true}
+    if(isNo(k)){if(!busy){sfx.cancel();closeDlg()}return true}
+    return true;
+  }
+  if(menuOpen){
+    var dd=KEY[k],back=isNo(k)||k==="q"||k==="Q"||k==="Tab";
+    if(mode==="menu"){
+      if(dd){var mn=menuItems().length;mIdx=(mIdx+((dd==="up"||dd==="left")?mn-1:1))%mn;renderMenu();sfx.move()}
+      else if(isOK(k)){var mi=menuItems()[mIdx];if(mi)mi.f()}
+      else if(back){sfx.cancel();setMode(null)}
+    }else if(mode==="map"){
+      if(dd){var ni=dd==="left"||dd==="right"?mapIdx^1:mapIdx+(dd==="up"?-2:2);if(ni>=0&&ni<TOWNS.length){mapIdx=ni;renderMapInfo();sfx.move()}}
+      else if(isOK(k)){travel(mapIdx)}
+      else if(back||k==="t"||k==="T"){sfx.cancel();setMode(null)}
+    }else{
+      if(dd){if(quests.length){menuIdx=(menuIdx+((dd==="up"||dd==="left")?quests.length-1:1))%quests.length;renderLog();sfx.move()}}
+      else if(isOK(k)){if(quests[menuIdx])travel(quests[menuIdx].slot)}
+      else if(back){sfx.cancel();setMode("menu")}
+    }
+    return true;
+  }
+  if(KEY[k]){held=KEY[k];return true}
+  if(isOK(k)){talk();return true}
+  if(k==="q"||k==="Q"||k==="Tab"){openMenu();return true}
+  if(k==="t"||k==="T"){openMap();return true}
+  if(k>="1"&&k<="9"){var qq=quests[Number(k)-1];if(qq)travel(qq.slot);return true}
+  return false;
+}
+window.addEventListener("keydown",function(e){
+  if(mode==="edit"){typingKey(e);return}
+  if(mode==="talk"){talkKey(e);return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.repeat&&!KEY[e.key]){e.preventDefault();return}
+  if(e.repeat&&(dlgOpen||menuOpen)){e.preventDefault();return}
+  if(press(e.key))e.preventDefault();
+});
+window.addEventListener("keyup",function(e){if(KEY[e.key]===held)held=null;if(e.key===" ")e.preventDefault()});
+window.addEventListener("blur",function(){held=null});
+document.addEventListener("click",function(){var a=document.activeElement;if(a&&a.tagName==="BUTTON")a.blur()});
+Array.prototype.forEach.call(document.querySelectorAll("#pad button"),function(b){
+  b.addEventListener("pointerdown",function(e){e.preventDefault();if(dlgOpen||menuOpen)press({up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"}[b.dataset.d]);else held=b.dataset.d});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){if(held===b.dataset.d)held=null})});
+});
+document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
+document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
+document.getElementById("mBtn").addEventListener("click",function(){press("q")});
+var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),talkEl=document.getElementById("talk"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
+function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";talkEl.hidden=m!=="talk";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit"||m==="talk");renderMenu();renderLog()}
+var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
+function menuItems(){
+  var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
+  if(window.PLNT_OFFLINE)a.push({l:"GitHub 연결",i:0,f:function(){setMode(null);openToken()}});
+  a.push({l:"닫기",i:3,f:function(){sfx.cancel();setMode(null)}});return a;
+}
+function renderMenu(){
+  if(!menuEl)return;menuEl.textContent="";
+  menuItems().forEach(function(it,i){
+    var b=document.createElement("button");b.type="button";b.tabIndex=-1;if(i===mIdx)b.className="sel";
+    var ic=document.createElement("canvas");ic.width=8;ic.height=8;ic.className="ico";var g=ic.getContext("2d"),rows=ICONS[it.i],cm={o:"#2a2440",r:"#e8604f",w:"#ffffff",g:"#ffcf3f",b:"#3f74c9"};
+    for(var yy=0;yy<8;yy++)for(var xx=0;xx<8;xx++){var ch=rows[yy].charAt(xx);if(ch!=="."){g.fillStyle=cm[ch];g.fillRect(xx,yy,1,1)}}
+    b.appendChild(ic);b.appendChild(document.createTextNode(it.l));
+    b.addEventListener("click",function(){mIdx=i;press("Enter")});menuEl.appendChild(b);
+  });
+}
+function renderMapInfo(){
+  var q=bySlot[mapIdx];
+  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(working(q)?"로딩중...":q.current>=q.chapters.length?"할 일 없음":"내 차례: "+(q.chapters[q.current].title||"")):"빈 마을");
+}
+function openMap(){
+  if(dlgOpen||trans)return;
+  var here=S.kind==="in"?S.town:townAt(P.tx,P.ty);mapIdx=here?here.slot:mapIdx;setMode("map");sfx.talk();
+}
+var DIG=[["010","110","010","010","111"],["111","001","111","100","111"],["111","001","111","001","111"],["101","101","111","001","001"],["111","100","111","001","111"],["111","100","111","101","111"],["111","001","001","001","001"],["111","101","111","101","111"],["111","101","111","001","111"]];
+function drawMap(time){
+  var top=Math.min(40,Math.round(VH*.16)),avail=VH-top-4,k=Math.max(2,Math.min(5,Math.floor(Math.min((VW-8)/W,avail/H)))),total=H*k,selT=TOWNS[mapIdx]||TOWNS[0],ox=Math.round((VW-W*k)/2),oy=total<=avail?top+Math.round((avail-total)/2):top+Math.round(Math.max(avail-total,Math.min(0,avail/2-(selT?selT.cy:0)*k))),x,y,i,t,c,blink=reduce||((time/300)|0)%2===0;
+  R(0,0,VW,VH,"#0f1020");R(ox-3,oy-3,W*k+6,H*k+6,"#f6ecd2");R(ox-1,oy-1,W*k+2,H*k+2,"#2a2440");
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    var m=map[y][x];t=townAt(x,y);
+    c=m===2?"#2f8a45":m===3?"#3f74c9":(m===1||m===6)?(t?t.path:"#f2c9a0"):m===4?t.roof:m===5?"#5f3b20":(t?t.ground:"#63b455");
+    R(ox+x*k,oy+y*k,k,k,c);
+  }
+  for(i=0;i<TOWNS.length;i++){
+    t=TOWNS[i];var q=bySlot[t.slot],sel=t.slot===mapIdx,bx=ox+t.cx*k+((k-1)>>1)-3,by=oy+(t.cy+1)*k;
+    if(sel&&blink){var rx=ox+(t.cx-5)*k,ry=oy+(t.cy-5)*k,rw=11*k,rh=10*k;R(rx,ry,rw,1,"#ffcf3f");R(rx,ry+rh-1,rw,1,"#ffcf3f");R(rx,ry,1,rh,"#ffcf3f");R(rx+rw-1,ry,1,rh,"#ffcf3f")}
+    R(bx-1,by-1,9,9,"#2a2440");R(bx,by,7,7,sel?"#ffcf3f":q&&q.current>=q.chapters.length?"#a8dc7a":"#ffffff");
+    if(DIG[i])for(y=0;y<5;y++)for(x=0;x<3;x++)if(DIG[i][y].charAt(x)==="1")R(bx+2+x,by+1+y,1,1,"#2a2440");
+  }
+  var pt=S.kind==="in"?{x:S.town.cx,y:S.town.cy-1}:{x:P.tx,y:P.ty};
+  R(ox+pt.x*k-1,oy+pt.y*k-1,k+2,k+2,"#2a2440");R(ox+pt.x*k,oy+pt.y*k,k,k,blink?"#e8604f":"#ffffff");
+}
+function openMenu(){if(dlgOpen||trans)return;held=null;mIdx=0;menuIdx=Math.min(menuIdx,Math.max(0,quests.length-1));setMode("menu");sfx.talk()}
+function closeMenu(){if(menuOpen)setMode(null)}
+
+/* ---------- dialogue ---------- */
+var dlg=document.getElementById("dlg"),dName=document.getElementById("dName"),dChap=document.getElementById("dChap"),dText=document.getElementById("dText"),dBtns=document.getElementById("dBtns"),typer=null,typing=false,fullText="",btnIdx=0;
+function finishTyping(){clearInterval(typer);typing=false;dText.textContent=fullText;dBtns.style.visibility="visible"}
+function say(text){
+  clearInterval(typer);fullText=text;
+  if(reduce){finishTyping();return}
+  var i=0;dText.textContent="";typing=true;dBtns.style.visibility="hidden";
+  typer=setInterval(function(){i+=1;dText.textContent=text.slice(0,i);if(i%3===0)note(740,0,.015,.015);if(i>=text.length)finishTyping()},28);
+}
+function markBtn(){Array.prototype.forEach.call(dBtns.querySelectorAll("button"),function(b,i){b.classList.toggle("sel",i===btnIdx)})}
+function btn(text,fn){var b=document.createElement("button");b.type="button";b.tabIndex=-1;b.textContent=text;b.addEventListener("click",fn);dBtns.appendChild(b);return b}
+function closeDlg(){dlg.hidden=true;dlgOpen=false;clearInterval(typer);typing=false}
+function talk(){
+  var k,d;
+  for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showQuest(n,false);return}}
+  if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showThread(w);return}}
+}
+function openLink(url){var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+function linkBtns(links){links.forEach(function(l){btn("열기: "+l.label,function(){openLink(l.url)})})}
+function showThread(w){
+  var th=w.thread,q=bySlot[w.town.slot];
+  dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
+  dName.textContent=th.npc||th.name;
+  dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
+  var tn=q?unread(q,th.name):0;
+  say((tn?"답장을 "+tn+"개 남겼어. 말 걸기로 읽어 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
+  if(q&&CHAT)btn(tn?"답장 보기":"말 걸기",function(){openTalk(q,th.name,th.npc||th.name)});
+  linkBtns(th.links);btn("닫기",closeDlg);markBtn();
+}
+function showQuest(t,justCleared){
+  var q=bySlot[t.slot];
+  dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
+  if(!q){dName.textContent="마을 주민";dChap.textContent="";say(status==="loading"?"퀘스트를 불러오는 중이야. 잠깐만 기다려 줘.":"이 마을에는 아직 퀘스트가 없어.");btn("알겠어요",closeDlg);markBtn();return}
+  dName.textContent=q.npc||"퀘스트 주민";
+  var n=q.chapters.length,cur=q.current,un=unread(q,""),unTxt=un?"답장을 "+un+"개 남겼어. 말 걸기로 읽어 봐.\n":"";
+  function talkBtn(){if(CHAT)btn(un?"답장 보기":"말 걸기",function(){openTalk(q,"",q.npc||"코디네이터")})}
+  if(cur>=n){
+    var wk=working(q);
+    dChap.textContent=q.name+(wk?" · 로딩중...":" · 지금 할 일 없음");
+    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+unTxt+(wk?"로딩중... 프로젝트가 지금 작업하고 있어. 끝나면 확인할 게 퀘스트로 뜰 거야.":"지금은 네가 할 일이 없어. 확인할 게 생기면 여기에 퀘스트로 뜰 거야.")+(q.report?"\n보고: "+q.report:""));
+    if(un){talkBtn();btn("알겠어요",closeDlg)}else{btn("알겠어요",closeDlg);talkBtn()}
+    linkBtns(q.links);
+    if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
+    markBtn();return;
+  }
+  var ch=q.chapters[cur];
+  dChap.textContent="내 차례 · "+(ch.title||"");
+  say((justCleared?"확인했어! 다음 할 일이 있어.\n":"")+unTxt+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
+  btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
+  btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  talkBtn();
+  linkBtns(ch.links.concat(q.links).slice(0,4));
+  if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
+  markBtn();
+}
+function setCurrent(q,val,t,celebrate){
+  if(busy||!db)return;
+  busy=true;Array.prototype.forEach.call(dBtns.querySelectorAll("button"),function(b){b.disabled=true});
+  var up=val>q.current,ci=up?q.current:val,ev=q.gameEvents.slice(-9),now=new Date().toISOString();
+  ev.push({at:now,type:up?"done":"undo",chapter:ci+1,title:(q.chapters[ci]||{}).title||""});
+  db.doc("quests/"+q.id).update({current:val,checkedAt:now,gameEvents:ev}).then(function(){
+    busy=false;q.current=val;q.gameEvents=ev;
+    if(!window.PLNT_OFFLINE)poke(q,"퀘스트 월드 게임에서 사용자가 「"+q.name+"」 "+(ci+1)+"챕터("+((q.chapters[ci]||{}).title||"")+")를 "+(up?"완료했다고 체크했다":"되돌렸다")+". 문서 quests/"+q.id+"의 gameEvents를 확인하고 이어서 진행해라.");
+    if(celebrate)party();
+    renderLog();showQuest(t,!!celebrate);
+  },function(){
+    busy=false;dBtns.textContent="";btnIdx=0;say("저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");btn("닫기",closeDlg);markBtn();
+  });
+}
+
+/* ---------- celebration, and the offline "send to online" screen ---------- */
+var eTitle=document.getElementById("eTitle"),eIn=document.getElementById("eIn"),sharing=false,eHelp=document.getElementById("eHelp"),eSaveBtn=document.getElementById("eSave"),eKeys=document.getElementById("eKeys");
+var mcp=null;
+function banner(text){placeEl.textContent=text;placeEl.hidden=false;clearTimeout(placeTimer);placeTimer=setTimeout(function(){placeEl.hidden=true},4000)}
+window.PLNT_BANNER=banner;
+/* Wake the project's coordinator right away. One call per check, never retried. */
+function poke(q,text){
+  if(!mcp||!/^trig_[A-Za-z0-9]{6,64}$/.test(q.pokeTrigger)){banner("기록했어요. 코디네이터가 다음에 확인해요.");return}
+  mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:q.pokeTrigger,text:text}).then(function(){banner("코디네이터에게 바로 전달했어요.")},function(e){
+    var c=e&&e.code;
+    banner(c==="not_in_manifest"||c==="not_granted"||c==="approval_required"?"전달을 허용하지 않아서 기록만 했어요.":c==="server_not_connected"||c==="needs_reauth"?"Claude 연결이 필요해요. 기록만 했어요.":"바로 전달하지 못했어요. 기록은 남겼어요.");
+  });
+}
+function party(){sfx.clear();if(!reduce)for(var i=0;i<40;i++)confetti.push({x:VW/2,y:VH/2-10,vx:(Math.random()-.5)*3,vy:-Math.random()*2.5-.5,life:50+Math.random()*30,c:["#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#ffffff"][i%5]})}
+function tokenState(){var x=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE():{token:false,pending:0};return(x.token?"지금 상태: 연결됨":"지금 상태: 연결 안 됨")+(x.pending?" · 전달 대기 "+x.pending+"건":"")}
+function openToken(){
+  sharing=true;eTitle.textContent="GitHub 연결";eSaveBtn.textContent="저장";eKeys.textContent="Enter 저장 · Esc 닫기";
+  eHelp.textContent="게임에서 체크한 내용을 코디네이터에게 전달하려면 이 기기에 GitHub 토큰을 한 번 넣어야 해요. 토큰은 이 기기에만 저장돼요. "+tokenState();
+  eIn.value="";eIn.placeholder="github_pat_로 시작하는 토큰을 붙여 넣으세요";setMode("edit");eIn.focus();
+}
+function saveEdit(){
+  if(!window.PLNT_SET_TOKEN)return;
+  var t=eIn.value.trim();if(!t){eTitle.textContent="토큰을 붙여 넣은 뒤 저장해 주세요.";return}
+  eTitle.textContent="확인하는 중…";
+  window.PLNT_SET_TOKEN(t).then(function(r){
+    eIn.value="";
+    if(r&&r.ok){sfx.clear();setMode(null);eIn.blur();banner("GitHub에 연결했어요.")}
+    else eTitle.textContent=r&&r.why==="perm"?"이 토큰은 저장소에 쓸 권한이 없어요. Contents 권한을 Read and write로 만들어 주세요.":r&&r.why==="net"?"인터넷 연결을 확인하고 다시 저장해 주세요.":"토큰이 맞지 않아요. 다시 복사해서 붙여 넣어 주세요.";
+  });
+}
+function typingKey(e){
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==="Escape"){e.preventDefault();setMode(null);eIn.blur();sfx.cancel()}
+  else if(e.key==="Enter"){e.preventDefault();saveEdit()}
+}
+document.getElementById("eSave").addEventListener("click",saveEdit);
+document.getElementById("eClose").addEventListener("click",function(){setMode(null);eIn.blur()});
+
+/* ---------- talking to a project: what you type goes to its coordinator or to one thread, and replies come back here ---------- */
+var CHAT=window.PLNT_CHAT||null,tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),tKeys=document.getElementById("tKeys"),tPick=document.getElementById("tPick"),tFileBtn=document.getElementById("tFile"),tSendBtn=document.getElementById("tSend"),TK=null,tFiles=[],tBusy=false;
+function chatOf(q,who){
+  if(!CHAT)return[];
+  var names={};q.threads.forEach(function(t){names[t.name]=1});
+  /* Something addressed to a thread that no longer exists is shown with the coordinator, so nothing said is ever hidden. */
+  return CHAT.all(q.id).filter(function(m){return(names[m.who]?m.who:"")===who});
+}
+function unread(q,who){
+  if(!CHAT||!q)return 0;
+  var at=CHAT.readAt(q.id,who),n=0;
+  chatOf(q,who).forEach(function(m){if(!m.me&&m.at>at)n++});
+  return n;
+}
+function unreadAll(){var n=0;quests.forEach(function(q){n+=unread(q,"");q.threads.forEach(function(t){n+=unread(q,t.name)})});return n}
+function openTalk(q,who,name){
+  closeDlg();TK={q:q,who:who,name:name};tFiles=[];tBusy=false;
+  tTitle.textContent=name+" · "+q.name;tIn.value="";
+  setMode("talk");renderTalk(true);
+  if(CHAT.access()==="ok"&&!matchMedia("(pointer:coarse)").matches)tIn.focus();
+  CHAT.sync();
+}
+function closeTalk(){TK=null;setMode(null);tIn.blur();fitTalk()}
+function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function renderTalk(jump){
+  if(!TK)return;
+  var acc=CHAT.access(),log=chatOf(TK.q,TK.who).slice(-40),stick=jump||tLog.scrollHeight-tLog.scrollTop-tLog.clientHeight<40,last="";
+  tLog.textContent="";
+  if(acc!=="ok")tLog.appendChild(el("p","ln sys",acc==="unknown"?"대화 저장소에 연결하는 중이에요…":"아직 대화를 보낼 수 없어요. 이 기기의 GitHub 토큰이 quest-world-data 저장소를 읽고 쓸 수 있어야 해요. 토큰에 그 저장소를 추가한 뒤 메뉴의 GitHub 연결에서 다시 저장해 주세요."));
+  else if(!log.length)tLog.appendChild(el("p","ln sys","아직 나눈 말이 없어요. 아래에 쓰고 보내면 "+TK.name+"에게 전달돼요. 프로젝트가 깨어나 읽을 때까지 조금 걸릴 수 있어요."));
+  log.forEach(function(m){
+    var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
+    p.appendChild(el("small",null,clock(m.at)+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
+    p.appendChild(document.createTextNode("\n"+m.text));
+    (m.files||[]).forEach(function(f){p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
+    cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
+    tLog.appendChild(p);if(!m.me)last=m.at;
+  });
+  if(tFiles.length)tLog.appendChild(el("p","ln sys","보낼 첨부: "+tFiles.map(function(f){return f.name}).join(", ")));
+  if(last)CHAT.markRead(TK.q.id,TK.who,last);
+  var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
+  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · Shift+Enter 줄바꿈 · Esc 닫기";
+  if(stick)tLog.scrollTop=tLog.scrollHeight;
+}
+function sendTalk(){
+  if(!TK||tBusy||CHAT.access()!=="ok")return;
+  var text=tIn.value.trim();if(!text&&!tFiles.length)return;
+  var files=tFiles;tFiles=[];tIn.value="";sfx.talk();
+  CHAT.send(TK.q.id,TK.who,text||"파일을 보냈어.",files);renderTalk(true);
+}
+function talkKey(e){
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==="Escape"){e.preventDefault();sfx.cancel();closeTalk()}
+  else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendTalk()}
+}
+tSendBtn.addEventListener("click",sendTalk);
+document.getElementById("tClose").addEventListener("click",closeTalk);
+tFileBtn.addEventListener("click",function(){if(!tBusy)tPick.click()});
+tPick.addEventListener("change",function(){
+  var f=tPick.files&&tPick.files[0];tPick.value="";if(!f||!TK)return;
+  tBusy=true;renderTalk();
+  CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
+    tBusy=false;renderTalk();
+    banner(e&&e.big?"20MB가 넘는 파일은 여기로 못 보내요. 구글 드라이브에 올리고 올렸다고 말해 주세요.":"파일을 올리지 못했어요. 연결을 확인하고 다시 해 주세요.");
+  });
+});
+/* Keep the typing box above the on-screen keyboard. */
+function fitTalk(){var vv=window.visualViewport;talkEl.style.bottom=vv&&mode==="talk"?Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px":"";if(vv&&mode==="talk")tLog.scrollTop=tLog.scrollHeight}
+if(window.visualViewport){visualViewport.addEventListener("resize",fitTalk);visualViewport.addEventListener("scroll",fitTalk)}
+if(CHAT)CHAT.onChange(function(){renderLog();if(mode==="talk")renderTalk()});
+
+/* ---------- quest log ---------- */
+var listEl=document.getElementById("list"),statusEl=document.getElementById("status"),countEl=document.getElementById("count");
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function renderLog(){
+  listEl.textContent="";
+  var open=0;
+  quests.forEach(function(q,idx){
+    var t=TOWNS[q.slot],n=q.chapters.length,done=q.current>=n;if(!done)open++;
+    var card=el("div","q"+(done?" clear":"")+(mode==="book"&&idx===menuIdx?" sel":""));if(t)card.style.setProperty("--c",t.color);
+    card.appendChild(el("div","town",(idx+1)+" · "+(q.town||"")+(q.npc?" · "+q.npc:"")));
+    card.appendChild(el("h3",null,q.name));
+    if(done){var wk=working(q);card.appendChild(el("div","lbl",wk?"로딩중...":"지금 할 일 없음"));card.appendChild(el("p","todo",wk?"프로젝트가 작업 중이에요.":"확인할 게 생기면 여기에 떠요."))}
+    else{card.appendChild(el("div","lbl","내 차례 · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
+    var nu=unread(q,"");q.threads.forEach(function(th){nu+=unread(q,th.name)});
+    if(nu)card.appendChild(el("div","lbl","새 답장 "+nu+"개"));
+    if(q.report)card.appendChild(el("p","rep","보고: "+q.report));
+    card.addEventListener("click",function(){travel(q.slot)});
+    listEl.appendChild(card);
+    if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
+  });
+  var pend=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE().pending:0;
+  var nall=unreadAll();if(CHAT)pend+=CHAT.pending();
+  countEl.textContent=status==="ready"?"내 차례 "+open+"개"+(nall?" · 새 답장 "+nall+"개":"")+(pend?" · 전달 대기 "+pend+"건":""):"";
+  if(status==="ready"){statusEl.hidden=true}
+  else{statusEl.hidden=false;statusEl.textContent=status==="loading"?"퀘스트를 불러오는 중이에요…":status==="empty"?"아직 퀘스트가 없어요. Claude에게 프로젝트를 추가해 달라고 말해 주세요.":"퀘스트를 불러오지 못했어요. Claude에 로그인한 상태로 이 페이지를 다시 열어 주세요."}
+}
+renderLog();renderMenu();
+
+/* ---------- data ---------- */
+var timer=setTimeout(function(){if(status==="loading"){status="error";renderLog()}},10000);
+function cleanLinks(a,max){
+  return(Array.isArray(a)?a:[]).filter(function(l){return l&&typeof l==="object"&&/^https:\/\/[^\s"'<>]+$/.test(String(l.url||""))}).slice(0,max).map(function(l){return{label:String(l.label||"링크").slice(0,30),url:String(l.url)}});
+}
+function cleanThreads(a){
+  return(Array.isArray(a)?a:[]).filter(function(t){return t&&typeof t==="object"&&t.name}).slice(0,6).map(function(t){
+    return{activity:String(t.activity||""),name:String(t.name).slice(0,40),npc:String(t.npc||"").slice(0,20),status:t.status==="working"||t.status==="waiting"?t.status:"idle",summary:String(t.summary||"").slice(0,400),updatedAt:String(t.updatedAt||""),links:cleanLinks(t.links,4)};
+  });
+}
+function take(snap){
+  var arr=[];
+  snap.docs.forEach(function(d){
+    var v=d.data()||{};
+    var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||""),links:cleanLinks(c.links,3)}}):[];
+    arr.push({activity:String(v.activity||""),status:v.status==="working"||v.status==="waiting"?v.status:"",threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+  });
+  arr.sort(function(a,b){return a.slot-b.slot});
+  arr=arr.filter(function(q){return q.slot>=0&&q.slot<40&&q.slot===Math.floor(q.slot)});
+  var specs=[],maxSlot=-1;arr.forEach(function(q){if(q.slot>maxSlot)maxSlot=q.slot});
+  for(var si=0;si<=maxSlot;si++)specs.push(null);
+  arr.forEach(function(q){specs[q.slot]=THEMES[q.theme]?q.theme:null});
+  if(!specs.length)specs=[null,null,null,null];
+  var sig=specs.join(",");
+  if(sig!==townSig){
+    townSig=sig;buildWorld(specs);
+    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(22,17,"down")}}
+    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(22,17,"down");
+    if(mapIdx>=TOWNS.length)mapIdx=0;
+  }
+  quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
+  worldNpcs={};
+  arr.forEach(function(q){var t=TOWNS[q.slot];if(!t)return;q.threads.forEach(function(th,i){var o=SPOTS[i];worldNpcs[(t.cx+o[0])+","+(t.cy+o[1])]={town:t,thread:th,look:TLOOKS[(q.slot+i)%TLOOKS.length]}})});
+  var here=worldNpcs[P.tx+","+P.ty];if(S.kind==="world"&&here)place(here.town.cx,here.town.cy+2,"down");
+  if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
+  renderLog();applyHash();
+}
+var hashDone=false;
+function notice(text){dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;dName.textContent="알림";dChap.textContent="";say(text);btn("알겠어요",closeDlg);markBtn()}
+function applyHash(){
+  if(window.PLNT_OFFLINE||hashDone||!db||status!=="ready")return;
+  var m=/^#sync((?:-\d+c\d+n\d+)+)$/.exec(location.hash||"");if(!m)return;hashDone=true;
+  var done=[],ps=[];
+  m[1].slice(1).split("-").forEach(function(p){
+    var x=/^(\d+)c(\d+)n(\d+)$/.exec(p),q=x&&bySlot[Number(x[1])];if(!q)return;
+    var cur=Number(x[2]),n=Number(x[3]);
+    if(n===q.chapters.length&&cur>q.current&&cur<=n){
+      var label=q.name+": 챕터 "+(q.current+1)+" → "+(cur>=n?"클리어":cur+1);
+      var now=new Date().toISOString(),ev=q.gameEvents.slice(-9);ev.push({at:now,type:"done",chapter:cur,title:(q.chapters[cur-1]||{}).title||"",via:"offline"});
+      ps.push(db.doc("quests/"+q.id).update({current:cur,checkedAt:now,gameEvents:ev}).then(function(){q.current=cur;q.gameEvents=ev;done.push(label)}));
+    }
+  });
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  Promise.all(ps).then(function(){renderLog();if(done.length)sfx.clear();notice(done.length?"오프라인 진행 상황을 반영했어요.\n"+done.join("\n"):"오프라인 진행 상황은 이미 반영되어 있어요.")},function(){notice("오프라인 진행 상황을 반영하지 못했어요. 링크를 다시 열어 주세요.")});
+}
+window.addEventListener("hashchange",function(){hashDone=false;applyHash()});
+function start(){
+  if(!window.claude||!window.claude.use){status="error";clearTimeout(timer);renderLog();return}
+  window.claude.use("db").then(function(d){
+    if(!d){status="error";clearTimeout(timer);renderLog();return}
+    db=d;
+    window.claude.use("mcp").then(function(m){mcp=m||null},function(){});
+    d.collection("quests").onSnapshot(take,function(){clearTimeout(timer);if(status!=="ready"){status="error";renderLog()}});
+  },function(){status="error";clearTimeout(timer);renderLog()});
+}
+start();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -122,6 +122,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln b{font-weight:400;color:var(--red)}
 .ln.u b{color:#3f74c9}
 .ln.sys{color:var(--line)}
+.ln small{color:var(--line);font-size:.8em}
+.ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
+#tIn{min-height:3.4em;margin-top:.3em}
+.tag.new{background:var(--gold);color:var(--ink);min-width:0;text-align:center}
 #tIn,#eIn{font:inherit;font-size:.75em;line-height:1.5;color:var(--ink-2);background:#fff;border:.13em solid var(--ink-2);padding:.3em .5em;width:100%;resize:none;border-radius:0}
 #tIn:focus,#eIn:focus{outline:.13em solid var(--gold)}
 #eIn{flex:1;min-height:0}
@@ -129,7 +133,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .keys button{background:var(--ink-2);color:#fff;border:0;padding:.2em .8em;font-size:1.3em}
 #eHelp{font-size:.5em;line-height:1.6;color:var(--line);margin:0 0 .5em}
 @media (max-width:700px){#tLog,#tIn,#eIn{font-size:.9em}.keys,#eHelp{font-size:.75em}}
-.typing #touch,.typing #hud{display:none!important}
+.typing #touch,.typing #hud,.typing #place{display:none!important}
 </style>
   <section id="edit" class="box" aria-label="프로젝트 지시 수정" hidden>
     <h2 id="eTitle"></h2>
@@ -137,6 +141,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     <label for="eIn" hidden>GitHub 토큰</label>
     <textarea id="eIn" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <div class="keys"><span id="eKeys"></span><span><button id="eSave" type="button" tabindex="-1">저장</button> <button id="eClose" type="button" tabindex="-1">취소</button></span></div>
+  </section>
+
+  <section id="talk" class="box" aria-label="대화" hidden>
+    <h2 id="tTitle"></h2>
+    <div id="tLog" aria-live="polite"></div>
+    <label for="tIn" hidden>보낼 말</label>
+    <textarea id="tIn" rows="2" maxlength="2000" autocomplete="off" placeholder="여기에 할 말을 쓰세요"></textarea>
+    <div class="keys"><span id="tKeys"></span><span><button id="tFile" type="button" tabindex="-1">파일</button> <button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">닫기</button></span></div>
+    <input id="tPick" type="file" hidden>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -238,15 +251,108 @@ window.PLNT_OFFLINE=true;
       return r.json().then(function(j){
         if(!j.permissions||!j.permissions.push)return{ok:false,why:"perm"};
         token=t;try{localStorage.setItem(TKEY,t)}catch(e){}
-        sync(false);return{ok:true};
+        sync(false);csync(false);return{ok:true};
       });
     },function(){return{ok:false,why:"net"}});
   };
+  /* ---- Talking to projects. What is said travels through a private repository: this game writes inbox/<key>.json, projects write outbox/<key>.json. ---- */
+  var DAPI="https://api.github.com/repos/ghkdxodud93-dot/quest-world-data",CKEY="plnt-quest-chat1",ch=null,csubs=[],cbusy=false,cAccess="unknown",cTimer=null;
+  try{ch=JSON.parse(localStorage.getItem(CKEY)||"null")}catch(e){}
+  if(!ch||typeof ch!=="object")ch={};
+  ch.out=Array.isArray(ch.out)?ch.out:[];ch.inbox=ch.inbox||{};ch.outbox=ch.outbox||{};ch.sha=ch.sha||{};ch.read=ch.read||{};
+  function csave(){try{localStorage.setItem(CKEY,JSON.stringify(ch))}catch(e){}}
+  function cemit(){csubs.forEach(function(cb){try{cb()}catch(e){}})}
+  function wait(ms){return new Promise(function(res){setTimeout(res,ms)})}
+  function gh(url,opt){opt=opt||{};opt.headers=hdr(token);opt.cache="no-store";return fetch(url,opt)}
+  function getFile(path){
+    return gh(DAPI+"/contents/"+path+"?ref=main&t="+Date.now()).then(function(r){if(r.status===404)return null;if(r.status===401||r.status===403)throw{auth:true};if(!r.ok)throw{};return r.json()}).then(function(j){
+      if(!j)return null;var d=null;try{d=JSON.parse(b64d(j.content))}catch(e){}return{data:d,sha:j.sha};
+    });
+  }
+  function pushKey(key,msgs,tries){
+    return getFile("inbox/"+key+".json").then(function(f){
+      var d=f&&f.data&&Array.isArray(f.data.m)?f.data:{m:[]},have={};
+      d.m.forEach(function(m){have[m.id]=1});
+      msgs.forEach(function(m){if(!have[m.id])d.m.push({id:m.id,at:m.at,to:m.to,text:m.text,files:m.files||[]})});
+      d.m=d.m.slice(-60);d.v=new Date().toISOString();
+      var body={message:"Game message: "+key,content:b64e(JSON.stringify(d,null,1)+"\n"),branch:"main"};if(f)body.sha=f.sha;
+      return gh(DAPI+"/contents/inbox/"+key+".json",{method:"PUT",body:JSON.stringify(body)}).then(function(r){
+        if(r.status===409||r.status===422){if((tries||0)<2)return wait(1200).then(function(){return pushKey(key,msgs,(tries||0)+1)});throw{}}
+        if(r.status===401||r.status===403||r.status===404)throw{auth:true};
+        if(!r.ok)throw{};
+        return r.json().then(function(j){ch.inbox[key]=d;if(j&&j.content&&j.content.sha)ch.sha["inbox/"+key+".json"]=j.content.sha;ch.out=ch.out.filter(function(m){return msgs.indexOf(m)<0});csave()});
+      });
+    });
+  }
+  function lastAt(list,pick){var t="";(list||[]).forEach(function(m){var a=String(m.at||"");if((!pick||pick(m))&&a>t)t=a});return t}
+  function waiting(){
+    var since=new Date(Date.now()-20*60000).toISOString(),w=ch.out.length>0;
+    Object.keys(ch.inbox).forEach(function(k){var mine=lastAt((ch.inbox[k]||{}).m),theirs=lastAt((ch.outbox[k]||{}).m);if(mine>since&&mine>theirs)w=true});
+    return w;
+  }
+  function plan(){clearTimeout(cTimer);cTimer=setTimeout(function(){if(document.hidden)plan();else csync(false)},waiting()?20000:60000)}
+  function csync(announce){
+    if(cbusy)return Promise.resolve();
+    if(!token){cAccess="none";cemit();return Promise.resolve()}
+    if(navigator.onLine===false){if(announce)say("인터넷이 없어요. 연결되면 보내요. (대기 "+ch.out.length+"건)");plan();return Promise.resolve()}
+    cbusy=true;
+    var byKey={},p=Promise.resolve(),sent=false;
+    ch.out.forEach(function(m){(byKey[m.key]=byKey[m.key]||[]).push(m)});
+    Object.keys(byKey).forEach(function(k){p=p.then(function(){return pushKey(k,byKey[k])}).then(function(){sent=true})});
+    return p.then(function(){
+      return gh(DAPI+"/git/trees/main?recursive=1&t="+Date.now()).then(function(r){if(r.status===404||r.status===401||r.status===403)throw{auth:true};if(!r.ok)throw{};return r.json()});
+    }).then(function(j){
+      cAccess="ok";var jobs=[];
+      (j.tree||[]).forEach(function(e){
+        var m=/^(inbox|outbox)\/([a-z0-9][a-z0-9-]{0,40})\.json$/.exec(e.path||"");
+        if(!m||e.type!=="blob"||ch.sha[e.path]===e.sha)return;
+        jobs.push(gh(DAPI+"/git/blobs/"+e.sha).then(function(r){if(!r.ok)throw{};return r.json()}).then(function(b){
+          var d=null;try{d=JSON.parse(b64d(b.content))}catch(x){}
+          if(d&&Array.isArray(d.m)){ch[m[1]][m[2]]=d;ch.sha[e.path]=e.sha}
+        }));
+      });
+      return Promise.all(jobs);
+    }).then(function(){cbusy=false;csave();cemit();if(sent)say("프로젝트에 보냈어요.");plan()},function(e){
+      cbusy=false;if(e&&e.auth)cAccess="none";csave();cemit();
+      if(announce)say(e&&e.auth?"대화 저장소에 연결되지 않았어요. 토큰에 quest-world-data 저장소를 추가해 주세요.":"지금은 보내지 못했어요. 연결되면 다시 보내요. (대기 "+ch.out.length+"건)");
+      plan();
+    });
+  }
+  window.PLNT_CHAT={
+    access:function(){return token?cAccess:"none"},
+    pending:function(){return ch.out.length},
+    /* Everything said for one project, oldest first. who = the thread name, or "" for the coordinator. */
+    all:function(key){
+      var a=[],seen=String((ch.outbox[key]||{}).seenAt||"");
+      ((ch.inbox[key]||{}).m||[]).forEach(function(m){a.push({me:true,at:String(m.at||""),who:String(m.to||""),text:String(m.text||""),files:Array.isArray(m.files)?m.files:[],state:String(m.at||"")<=seen?"seen":"sent"})});
+      ch.out.forEach(function(m){if(m.key===key)a.push({me:true,at:m.at,who:m.to||"",text:m.text,files:m.files||[],state:"queued"})});
+      ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links})});
+      a.sort(function(x,y){return x.at<y.at?-1:x.at>y.at?1:0});
+      return a;
+    },
+    readAt:function(key,who){return String(ch.read[key+"|"+(who||"")]||"")},
+    markRead:function(key,who,at){var k=key+"|"+(who||"");if(at&&at>(ch.read[k]||"")){ch.read[k]=at;csave();cemit()}},
+    send:function(key,who,text,files){
+      var now=new Date().toISOString();
+      ch.out.push({id:now.replace(/\D/g,"")+"-"+Math.random().toString(36).slice(2,6),key:key,at:now,to:who||"",text:String(text).slice(0,2000),files:files||[]});
+      csave();cemit();return csync(true);
+    },
+    upload:function(key,file){
+      if(!token||cAccess!=="ok")return Promise.reject({auth:true});
+      if(file.size>20*1024*1024)return Promise.reject({big:true});
+      return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(",")[1]||"")};fr.onerror=function(){rej({})};fr.readAsDataURL(file)}).then(function(b64){
+        var safe=String(file.name||"file").replace(/[^A-Za-z0-9._\-가-힣]+/g,"_").slice(-60),path="files/"+key+"/"+new Date().toISOString().replace(/\D/g,"").slice(0,14)+"-"+safe;
+        return gh(DAPI+"/contents/"+encodeURI(path),{method:"PUT",body:JSON.stringify({message:"Game file: "+key,content:b64,branch:"main"})}).then(function(r){if(r.status===401||r.status===403||r.status===404)throw{auth:true};if(!r.ok)throw{};return{name:String(file.name||safe).slice(0,80),path:path}});
+      });
+    },
+    onChange:function(cb){csubs.push(cb)},
+    sync:function(){return csync(false)}
+  };
   window.claude={use:function(n){return Promise.resolve(n==="db"?db:null)}};
-  save();sync(false);
+  save();sync(false);csync(false);
   setInterval(function(){if(!document.hidden)sync(false)},60000);
-  window.addEventListener("online",function(){sync(st.queue.length>0)});
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)sync(false)});
+  window.addEventListener("online",function(){sync(st.queue.length>0);csync(ch.out.length>0)});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){sync(false);csync(false)}});
   if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 })();
 </script>
@@ -374,13 +480,13 @@ resize();
 var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="로딩중.";
 function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
 /* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
-function tag(key,lx,ly){
+function tag(key,lx,ly,text){
   if(dlgOpen||menuOpen||trans||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
-  tagSeen[key]=1;var e=tagEls[key];
-  if(!e){e=document.createElement("div");e.className="tag";tagsEl.appendChild(e);tagEls[key]=e}
+  tagSeen[key]=1;var e=tagEls[key],tx=text||loadText;
+  if(!e){e=document.createElement("div");e.className=text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
   var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
   if(e.style.left!==l)e.style.left=l;if(e.style.top!==t)e.style.top=t;
-  if(e.textContent!==loadText)e.textContent=loadText;
+  if(e.textContent!==tx)e.textContent=tx;
 }
 function endTags(){for(var k in tagEls)if(!tagSeen[k]){tagEls[k].remove();delete tagEls[k]}}
 var qmap=new Map();
@@ -605,7 +711,9 @@ function frame(time){
           var wd=(Math.abs(P.tx-x)+Math.abs(P.ty-y)===1)?(P.tx<x?"left":P.tx>x?"right":P.ty<y?"up":"down"):"down";
           var busyN=wn.thread.status==="working";
           drawChar(x*T-camX,y*T-camY-3+(busyN&&!reduce&&((time/300+x)|0)%2?1:0),busyN?"down":wd,0,wn.look);
+          var wq=bySlot[wn.town.slot],wnew=wq?unread(wq,wn.thread.name):0;
           if(busyN){drawWork(x*T-camX,y*T-camY-3,actOf(wn.thread.activity,wn.thread.name+" "+wn.thread.summary,wn.town.theme),time,x*7+y);tag("n"+x+"_"+y,x*T-camX+8,y*T-camY-18)}
+          else if(wnew){tag("r"+x+"_"+y,x*T-camX+8,y*T-camY-16,"답장!")}
           else if(wn.thread.status==="waiting"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
             R(wx-1,wy-1,10,9,"#2a2440");R(wx,wy,8,7,wait?"#ffcf3f":"#ffffff");
             if(wait){R(wx+3,wy+1,2,3,"#2a2440");R(wx+3,wy+5,2,1,"#2a2440")}else{R(wx+1,wy+3,1,1,"#2a2440");R(wx+3,wy+3,1,1,"#2a2440");R(wx+5,wy+3,1,1,"#2a2440")}}
@@ -617,6 +725,7 @@ function frame(time){
       t=TOWNS[i];q=bySlot[t.slot];if(!q)continue;
       bo=reduce?0:Math.round(Math.sin(time/250+i)*2);
       if(working(q))tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
+      if(unread(q,""))tag("u"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+(working(q)?48:35),"답장!");
     }
     var here=townAt(P.tx,P.ty);
     if(here&&here.theme==="rain"&&!reduce){
@@ -632,6 +741,7 @@ function frame(time){
     if(cbusy)drawWork(4*T-camX,2*T-camY-3,actOf(cq.activity,cq.name+" "+cq.report,t.theme),time,3);
     drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
     q=bySlot[t.slot];
+    if(q&&!dlgOpen&&unread(q,""))tag("inr",4*T-camX+8,2*T-camY-(working(q)?33:30),"답장!");
     if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);if(working(q))tag("in",4*T-camX+8,2*T-camY-20);else marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
   }
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
@@ -683,7 +793,7 @@ var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up
 function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
 function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
 function press(k){
-  if(mode==="edit")return true;
+  if(mode==="edit"||mode==="talk")return true;
   if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
   if(dlgOpen){
     var bs=dBtns.querySelectorAll("button");
@@ -718,6 +828,7 @@ function press(k){
 }
 window.addEventListener("keydown",function(e){
   if(mode==="edit"){typingKey(e);return}
+  if(mode==="talk"){talkKey(e);return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.repeat&&!KEY[e.key]){e.preventDefault();return}
   if(e.repeat&&(dlgOpen||menuOpen)){e.preventDefault();return}
@@ -733,8 +844,8 @@ Array.prototype.forEach.call(document.querySelectorAll("#pad button"),function(b
 document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
 document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
 document.getElementById("mBtn").addEventListener("click",function(){press("q")});
-var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
-function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit");renderMenu();renderLog()}
+var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),talkEl=document.getElementById("talk"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
+function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";talkEl.hidden=m!=="talk";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit"||m==="talk");renderMenu();renderLog()}
 var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
 function menuItems(){
   var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
@@ -804,7 +915,9 @@ function showThread(w){
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
   dName.textContent=th.npc||th.name;
   dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
-  say(th.summary||"아직 전할 소식이 없어.");
+  var tn=q?unread(q,th.name):0;
+  say((tn?"답장을 "+tn+"개 남겼어. 말 걸기로 읽어 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
+  if(q&&CHAT)btn(tn?"답장 보기":"말 걸기",function(){openTalk(q,th.name,th.npc||th.name)});
   linkBtns(th.links);btn("닫기",closeDlg);markBtn();
 }
 function showQuest(t,justCleared){
@@ -812,20 +925,23 @@ function showQuest(t,justCleared){
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
   if(!q){dName.textContent="마을 주민";dChap.textContent="";say(status==="loading"?"퀘스트를 불러오는 중이야. 잠깐만 기다려 줘.":"이 마을에는 아직 퀘스트가 없어.");btn("알겠어요",closeDlg);markBtn();return}
   dName.textContent=q.npc||"퀘스트 주민";
-  var n=q.chapters.length,cur=q.current;
+  var n=q.chapters.length,cur=q.current,un=unread(q,""),unTxt=un?"답장을 "+un+"개 남겼어. 말 걸기로 읽어 봐.\n":"";
+  function talkBtn(){if(CHAT)btn(un?"답장 보기":"말 걸기",function(){openTalk(q,"",q.npc||"코디네이터")})}
   if(cur>=n){
     var wk=working(q);
     dChap.textContent=q.name+(wk?" · 로딩중...":" · 지금 할 일 없음");
-    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+(wk?"로딩중... 프로젝트가 지금 작업하고 있어. 끝나면 확인할 게 퀘스트로 뜰 거야.":"지금은 네가 할 일이 없어. 확인할 게 생기면 여기에 퀘스트로 뜰 거야.")+(q.report?"\n보고: "+q.report:""));
-    btn("알겠어요",closeDlg);linkBtns(q.links);
+    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+unTxt+(wk?"로딩중... 프로젝트가 지금 작업하고 있어. 끝나면 확인할 게 퀘스트로 뜰 거야.":"지금은 네가 할 일이 없어. 확인할 게 생기면 여기에 퀘스트로 뜰 거야.")+(q.report?"\n보고: "+q.report:""));
+    if(un){talkBtn();btn("알겠어요",closeDlg)}else{btn("알겠어요",closeDlg);talkBtn()}
+    linkBtns(q.links);
     if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
     markBtn();return;
   }
   var ch=q.chapters[cur];
   dChap.textContent="내 차례 · "+(ch.title||"");
-  say((justCleared?"확인했어! 다음 할 일이 있어.\n":"")+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
+  say((justCleared?"확인했어! 다음 할 일이 있어.\n":"")+unTxt+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
   btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
   btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  talkBtn();
   linkBtns(ch.links.concat(q.links).slice(0,4));
   if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
   markBtn();
@@ -883,6 +999,77 @@ function typingKey(e){
 document.getElementById("eSave").addEventListener("click",saveEdit);
 document.getElementById("eClose").addEventListener("click",function(){setMode(null);eIn.blur()});
 
+/* ---------- talking to a project: what you type goes to its coordinator or to one thread, and replies come back here ---------- */
+var CHAT=window.PLNT_CHAT||null,tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),tKeys=document.getElementById("tKeys"),tPick=document.getElementById("tPick"),tFileBtn=document.getElementById("tFile"),tSendBtn=document.getElementById("tSend"),TK=null,tFiles=[],tBusy=false;
+function chatOf(q,who){
+  if(!CHAT)return[];
+  var names={};q.threads.forEach(function(t){names[t.name]=1});
+  /* Something addressed to a thread that no longer exists is shown with the coordinator, so nothing said is ever hidden. */
+  return CHAT.all(q.id).filter(function(m){return(names[m.who]?m.who:"")===who});
+}
+function unread(q,who){
+  if(!CHAT||!q)return 0;
+  var at=CHAT.readAt(q.id,who),n=0;
+  chatOf(q,who).forEach(function(m){if(!m.me&&m.at>at)n++});
+  return n;
+}
+function unreadAll(){var n=0;quests.forEach(function(q){n+=unread(q,"");q.threads.forEach(function(t){n+=unread(q,t.name)})});return n}
+function openTalk(q,who,name){
+  closeDlg();TK={q:q,who:who,name:name};tFiles=[];tBusy=false;
+  tTitle.textContent=name+" · "+q.name;tIn.value="";
+  setMode("talk");renderTalk(true);
+  if(CHAT.access()==="ok"&&!matchMedia("(pointer:coarse)").matches)tIn.focus();
+  CHAT.sync();
+}
+function closeTalk(){TK=null;setMode(null);tIn.blur();fitTalk()}
+function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function renderTalk(jump){
+  if(!TK)return;
+  var acc=CHAT.access(),log=chatOf(TK.q,TK.who).slice(-40),stick=jump||tLog.scrollHeight-tLog.scrollTop-tLog.clientHeight<40,last="";
+  tLog.textContent="";
+  if(acc!=="ok")tLog.appendChild(el("p","ln sys",acc==="unknown"?"대화 저장소에 연결하는 중이에요…":"아직 대화를 보낼 수 없어요. 이 기기의 GitHub 토큰이 quest-world-data 저장소를 읽고 쓸 수 있어야 해요. 토큰에 그 저장소를 추가한 뒤 메뉴의 GitHub 연결에서 다시 저장해 주세요."));
+  else if(!log.length)tLog.appendChild(el("p","ln sys","아직 나눈 말이 없어요. 아래에 쓰고 보내면 "+TK.name+"에게 전달돼요. 프로젝트가 깨어나 읽을 때까지 조금 걸릴 수 있어요."));
+  log.forEach(function(m){
+    var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
+    p.appendChild(el("small",null,clock(m.at)+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
+    p.appendChild(document.createTextNode("\n"+m.text));
+    (m.files||[]).forEach(function(f){p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
+    cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
+    tLog.appendChild(p);if(!m.me)last=m.at;
+  });
+  if(tFiles.length)tLog.appendChild(el("p","ln sys","보낼 첨부: "+tFiles.map(function(f){return f.name}).join(", ")));
+  if(last)CHAT.markRead(TK.q.id,TK.who,last);
+  var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
+  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · Shift+Enter 줄바꿈 · Esc 닫기";
+  if(stick)tLog.scrollTop=tLog.scrollHeight;
+}
+function sendTalk(){
+  if(!TK||tBusy||CHAT.access()!=="ok")return;
+  var text=tIn.value.trim();if(!text&&!tFiles.length)return;
+  var files=tFiles;tFiles=[];tIn.value="";sfx.talk();
+  CHAT.send(TK.q.id,TK.who,text||"파일을 보냈어.",files);renderTalk(true);
+}
+function talkKey(e){
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==="Escape"){e.preventDefault();sfx.cancel();closeTalk()}
+  else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendTalk()}
+}
+tSendBtn.addEventListener("click",sendTalk);
+document.getElementById("tClose").addEventListener("click",closeTalk);
+tFileBtn.addEventListener("click",function(){if(!tBusy)tPick.click()});
+tPick.addEventListener("change",function(){
+  var f=tPick.files&&tPick.files[0];tPick.value="";if(!f||!TK)return;
+  tBusy=true;renderTalk();
+  CHAT.upload(TK.q.id,f).then(function(r){tBusy=false;tFiles.push(r);renderTalk(true)},function(e){
+    tBusy=false;renderTalk();
+    banner(e&&e.big?"20MB가 넘는 파일은 여기로 못 보내요. 구글 드라이브에 올리고 올렸다고 말해 주세요.":"파일을 올리지 못했어요. 연결을 확인하고 다시 해 주세요.");
+  });
+});
+/* Keep the typing box above the on-screen keyboard. */
+function fitTalk(){var vv=window.visualViewport;talkEl.style.bottom=vv&&mode==="talk"?Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px":"";if(vv&&mode==="talk")tLog.scrollTop=tLog.scrollHeight}
+if(window.visualViewport){visualViewport.addEventListener("resize",fitTalk);visualViewport.addEventListener("scroll",fitTalk)}
+if(CHAT)CHAT.onChange(function(){renderLog();if(mode==="talk")renderTalk()});
+
 /* ---------- quest log ---------- */
 var listEl=document.getElementById("list"),statusEl=document.getElementById("status"),countEl=document.getElementById("count");
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -896,13 +1083,16 @@ function renderLog(){
     card.appendChild(el("h3",null,q.name));
     if(done){var wk=working(q);card.appendChild(el("div","lbl",wk?"로딩중...":"지금 할 일 없음"));card.appendChild(el("p","todo",wk?"프로젝트가 작업 중이에요.":"확인할 게 생기면 여기에 떠요."))}
     else{card.appendChild(el("div","lbl","내 차례 · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
+    var nu=unread(q,"");q.threads.forEach(function(th){nu+=unread(q,th.name)});
+    if(nu)card.appendChild(el("div","lbl","새 답장 "+nu+"개"));
     if(q.report)card.appendChild(el("p","rep","보고: "+q.report));
     card.addEventListener("click",function(){travel(q.slot)});
     listEl.appendChild(card);
     if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
   });
   var pend=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE().pending:0;
-  countEl.textContent=status==="ready"?"내 차례 "+open+"개"+(pend?" · 전달 대기 "+pend+"건":""):"";
+  var nall=unreadAll();if(CHAT)pend+=CHAT.pending();
+  countEl.textContent=status==="ready"?"내 차례 "+open+"개"+(nall?" · 새 답장 "+nall+"개":"")+(pend?" · 전달 대기 "+pend+"건":""):"";
   if(status==="ready"){statusEl.hidden=true}
   else{statusEl.hidden=false;statusEl.textContent=status==="loading"?"퀘스트를 불러오는 중이에요…":status==="empty"?"아직 퀘스트가 없어요. Claude에게 프로젝트를 추가해 달라고 말해 주세요.":"퀘스트를 불러오지 못했어요. Claude에 로그인한 상태로 이 페이지를 다시 열어 주세요."}
 }
