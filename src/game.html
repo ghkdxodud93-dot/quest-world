@@ -312,7 +312,61 @@ var sfx={
   bump:function(){var n=Date.now();if(n-lastBump>350){lastBump=n;note(98,0,.06,.05)}},
   clear:function(){[523,659,784,1047,784,1047].forEach(function(f,i){note(f,i*.09,i===5?.28:.08)})}
 };
-function setSound(on){soundOn=on;try{localStorage.setItem("plnt-quest-sound",on?"on":"off")}catch(e){}renderMenu()}
+function setSound(on){soundOn=on;try{localStorage.setItem("plnt-quest-sound",on?"on":"off")}catch(e){}renderMenu();if(!on)bgmStop();else bgmStart()}
+/* ---------- background music: small original chiptunes, one per kind of place ---------- */
+/* Each tune is four bars of eighth notes (MIDI note numbers, 0 = rest): a lead line and a bass line. */
+var TUNES={
+  road:{bpm:132,wave:"square",lead:[72,0,76,79,0,76,79,81, 79,0,76,0,74,76,74,0, 77,0,81,84,0,81,79,77, 76,74,72,74,76,0,67,0],bass:[48,0,55,0,48,0,55,0, 45,0,52,0,45,0,52,0, 41,0,48,0,41,0,48,0, 43,0,50,0,43,0,47,0]},
+  film:{bpm:120,wave:"square",lead:[79,0,83,0,86,83,79,0, 81,0,84,0,88,84,81,0, 83,86,83,79,81,0,78,0, 79,0,74,0,79,0,0,0],bass:[43,0,50,0,43,0,50,0, 48,0,55,0,48,0,55,0, 50,0,57,0,50,0,54,0, 43,0,50,0,43,50,47,0]},
+  rain:{bpm:92,wave:"triangle",lead:[69,0,72,0,76,0,72,0, 77,0,76,0,72,0,69,0, 67,0,71,0,74,0,71,0, 76,0,0,74,72,0,71,0],bass:[45,0,0,52,0,0,57,0, 41,0,0,48,0,0,53,0, 43,0,0,50,0,0,55,0, 40,0,0,47,0,0,52,0]},
+  beat:{bpm:150,wave:"square",hat:true,lead:[64,0,67,64,0,69,0,71, 0,71,69,67,0,64,0,0, 64,0,67,64,0,71,0,74, 0,71,69,0,67,69,64,0],bass:[40,40,0,40,0,43,0,40, 40,40,0,40,0,45,43,0, 36,36,0,36,0,43,0,36, 38,38,0,38,0,45,47,0]},
+  forest:{bpm:104,wave:"triangle",lead:[74,0,78,81,0,78,0,0, 80,0,81,0,78,0,74,0, 71,0,74,78,0,76,0,0, 73,0,76,0,74,0,0,0],bass:[38,0,45,0,50,0,45,0, 40,0,47,0,52,0,47,0, 35,0,42,0,47,0,42,0, 33,0,40,0,45,0,40,0]}
+},BG={key:"",tune:null,shift:0,inside:false,step:0,next:0,timer:null,out:null,noise:null};
+function bgmWant(){
+  var t=S.kind==="in"?S.town:lastPlace;
+  if(!t)return{key:"road",tune:TUNES.road,shift:0,inside:false};
+  /* towns that share a look still sound different: later towns play in another key */
+  var sh=[0,0,0,0,3,-2,5,-4,2,-5][t.slot%10]||0;
+  return{key:(t.theme||"road")+"|"+t.slot+"|"+S.kind,tune:TUNES[t.theme]||TUNES.road,shift:sh,inside:S.kind==="in"};
+}
+function bgmStop(){if(BG.timer){clearInterval(BG.timer);BG.timer=null}if(BG.out&&AC){try{BG.out.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}}BG.key=""}
+function bgmVoice(midi,at,len,wave,vol){
+  var o=AC.createOscillator(),g=AC.createGain();o.type=wave;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.01);g.gain.exponentialRampToValueAtTime(.0008,at+len);
+  o.connect(g);g.connect(BG.out);o.start(at);o.stop(at+len+.03);
+}
+function bgmHat(at){
+  if(!BG.noise){var b=AC.createBuffer(1,2205,44100),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;BG.noise=b}
+  var n=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();n.buffer=BG.noise;f.type="highpass";f.frequency.value=6000;
+  g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+.04);n.connect(f);f.connect(g);g.connect(BG.out);n.start(at);
+}
+function bgmTick(){
+  if(!soundOn||!AC||document.hidden){return}
+  var w=bgmWant();
+  if(w.key!==BG.key){BG.key=w.key;BG.tune=w.tune;BG.shift=w.shift;BG.inside=w.inside;BG.step=0;BG.next=AC.currentTime+.12}
+  var tn=BG.tune,spb=60/tn.bpm/2*(BG.inside?1.12:1);
+  if(BG.next<AC.currentTime)BG.next=AC.currentTime+.05;
+  while(BG.next<AC.currentTime+.35){
+    var i=BG.step%32,l=tn.lead[i],bs=tn.bass[i];
+    if(l)bgmVoice(l+BG.shift-(BG.inside?12:0),BG.next,spb*1.7,BG.inside?"triangle":tn.wave,BG.inside?.5:tn.wave==="square"?.26:.5);
+    if(bs)bgmVoice(bs+BG.shift,BG.next,spb*1.5,"triangle",.55);
+    if(tn.hat&&!BG.inside&&i%2===1)bgmHat(BG.next);
+    BG.next+=spb;BG.step++;
+  }
+}
+function bgmStart(){
+  if(!soundOn)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    if(!BG.out){BG.out=AC.createGain();BG.out.connect(AC.destination)}
+    BG.out.gain.setTargetAtTime(.11,AC.currentTime,.2);
+    if(!BG.timer)BG.timer=setInterval(bgmTick,90);
+  }catch(e){}
+}
+/* Browsers only allow sound after the player touches something. */
+["keydown","pointerdown"].forEach(function(ev){window.addEventListener(ev,function(){if(soundOn&&!BG.timer)bgmStart()},true)});
+document.addEventListener("visibilitychange",function(){if(document.hidden)bgmStop();else if(soundOn&&AC)bgmStart()});
 
 /* ---------- screen ---------- */
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d",{willReadFrequently:true}),stage=document.getElementById("stage");
