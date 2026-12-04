@@ -862,6 +862,17 @@ function mediaEl(path,name){
   },function(){box.textContent="";box.appendChild(el("small",null,"\n"+(name||"파일")+"을 불러오지 못했어요."));delete mediaEls[path]});
   return box;
 }
+/* A web address in what a character says becomes something to look at or a button to open, never a wall of letters. */
+var urlEls={};
+function urlEl(url){
+  if(urlEls[url])return urlEls[url];
+  var box=document.createElement("span"),ext=((url.split(/[?#]/)[0].split(".").pop())||"").toLowerCase(),kind=/^(png|jpe?g|gif|webp)$/.test(ext)?"img":/^(mp4|webm|mov|m4v)$/.test(ext)?"video":/^(mp3|wav|m4a|ogg)$/.test(ext)?"audio":"";
+  function linkBtn(t){var b=el("button",null,t);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(url)});return b}
+  if(kind){var m=document.createElement(kind);m.src=url;m.referrerPolicy="no-referrer";if(kind==="img"){m.alt="결과물";m.addEventListener("load",function(){if(mode==="talk")tLog.scrollTop=tLog.scrollHeight})}else{m.controls=true;m.preload="metadata";if(kind==="video")m.playsInline=true}
+    m.addEventListener("error",function(){m.remove()});box.appendChild(m);box.appendChild(linkBtn("크게 열기"))}
+  else{var host="";try{host=new URL(url).hostname.replace(/^www\./,"")}catch(e){}box.appendChild(document.createTextNode("\n"));box.appendChild(linkBtn("열기: "+(host||"링크")))}
+  urlEls[url]=box;return box;
+}
 function okPath(p){return/^files\/[^\s?#\]]+$/.test(p)&&p.indexOf("..")<0}
 function renderTalk(jump){
   if(!TK)return;
@@ -873,14 +884,16 @@ function renderTalk(jump){
     var p=el("p","ln"+(m.me?" u":""));p.appendChild(el("b",null,(m.me?"나":TK.name)+" "));
     p.appendChild(el("small",null,clock(m.at)+(m.ai?" · 바로 답":"")+(m.me?(m.state==="queued"?" · 보내는 중":m.state==="seen"?" · 읽음":" · 전달됨"):"")));
     var shows=[],body=m.text.replace(/\[\[show:([^\]]+)\]\]/g,function(_,pth){pth=pth.trim();if(okPath(pth)&&shows.indexOf(pth)<0)shows.push(pth);return""}).trim();
+    var urls=[];body=body.replace(/https:\/\/[^\s"'<>)\]]+/g,function(u){u=u.replace(/[.,!?。]+$/,"");if(urls.indexOf(u)<0&&urls.length<4)urls.push(u);return""}).replace(/[ \t]{2,}/g," ").trim();
     p.appendChild(document.createTextNode("\n"+body));
+    urls.forEach(function(u){p.appendChild(urlEl(u))});
     var labels={};CHAT.media(TK.q.id).forEach(function(x){labels[x.path]=x.label});
     shows.forEach(function(pth){p.appendChild(mediaEl(pth,labels[pth]||""))});
     (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))p.appendChild(mediaEl(fp,String(f.name||"")));else p.appendChild(el("small",null,"\n첨부: "+String(f&&f.name||"파일")))});
     cleanLinks(m.links,4).forEach(function(l){p.appendChild(document.createTextNode("\n"));var b=el("button",null,"열기: "+l.label);b.type="button";b.tabIndex=-1;b.addEventListener("click",function(){openLink(l.url)});p.appendChild(b)});
     tLog.appendChild(p);if(!m.me)last=m.at;
   });
-  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream.replace(/\[\[[^\]]*(\]\])?/g,"").trim()||"…")));tLog.appendChild(sp)}
+  if(tStream!==null){var sp=el("p","ln");sp.appendChild(el("b",null,TK.name+" "));sp.appendChild(el("small",null,"바로 답"));sp.appendChild(document.createTextNode("\n"+(tStream.replace(/\[\[[^\]]*(\]\])?/g,"").replace(/https:\/\/\S*/g,"").trim()||"…")));tLog.appendChild(sp)}
   if(tFiles.length){var fp=el("p","ln sys","보낼 첨부 (보내기를 누르면 같이 가요)");tFiles.forEach(function(f){fp.appendChild(mediaEl(f.path,f.name))});tLog.appendChild(fp)}
   if(last)CHAT.markRead(TK.q.id,TK.who,last);
   var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
@@ -903,7 +916,7 @@ function askNow(){
   if(ch)facts.push("사용자가 지금 할 일: "+ch.title+" - "+ch.todo);
   q.threads.forEach(function(t){facts.push("스레드 「"+t.name+"」("+(t.status==="working"?"작업 중":t.status==="waiting"?"사용자 답 대기":"쉬는 중")+"): "+t.summary)});
   var brief=CHAT.brief(q.id),media=CHAT.media(q.id);
-  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+(media.length?"\n\n지금 보여 줄 수 있는 결과물(경로 | 설명):\n"+media.map(function(x){return"- "+x.path+" | "+x.label}).join("\n")+"\n결과물 얘기가 나오거나 사용자가 보여 달라고 하면, 답의 맨 끝에 [[show:경로]]를 붙인다. 그러면 사용자 화면에 그 그림이나 영상이 바로 보인다. 위 목록에 있는 경로만 쓴다. 한 번에 최대 3개.":"\n\n지금은 게임에서 바로 보여 줄 수 있는 결과물 파일이 올라와 있지 않다. 보여 달라고 하면 프로젝트가 올려 주면 여기서 보인다고 말한다.")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
+  var sys="너는 게임 「PLNT 퀘스트 월드」 속 인물 「"+tk.name+"」이다. "+(th?"프로젝트 「"+q.name+"」의 스레드 「"+th.name+"」를 맡고 있다.":"프로젝트 「"+q.name+"」의 코디네이터다.")+" 사용자는 이 프로젝트의 주인(PLNT)이다.\n\n네가 아는 사실:\n- "+facts.join("\n- ")+(brief?"\n\n프로젝트가 써 둔 브리핑(이 프로젝트가 마지막으로 일했을 때 기준):\n"+brief.slice(0,9000):"")+(media.length?"\n\n지금 보여 줄 수 있는 결과물(경로 | 설명):\n"+media.map(function(x){return"- "+x.path+" | "+x.label}).join("\n")+"\n결과물 얘기가 나오거나 사용자가 보여 달라고 하면, 답의 맨 끝에 [[show:경로]]를 붙인다. 그러면 사용자 화면에 그 그림이나 영상이 바로 보인다. 위 목록에 있는 경로만 쓴다. 한 번에 최대 3개.":"\n\n지금은 게임에서 바로 보여 줄 수 있는 결과물 파일이 올라와 있지 않다. 보여 달라고 하면 프로젝트가 올려 주면 여기서 보인다고 말한다.")+"\n\n규칙:\n- 한국어 반말로 짧게 답한다. 세 문장 안쪽. 꾸밈 기호나 목록 없이 말하듯.\n- 너는 대화만 할 수 있다. 영상 편집, 음악 생성, 파일 열기 같은 실제 작업은 못 한다. 그 일은 Claude 프로젝트가 한다.\n- 사용자가 방금 한 말은 이미 프로젝트 수신함에 전달됐다. 프로젝트는 매시 7분쯤 읽고 처리한 뒤 여기로 답한다. 일을 시키는 말이면 그렇게 알려 주고, 네가 한 것처럼 말하지 않는다.\n- 위 사실과 브리핑에 없는 진행 상황, 날짜, 결과물은 지어내지 않는다. 브리핑은 조금 지난 내용일 수 있으니 「마지막으로 알기로는」처럼 말한다. 모르면 모른다고 하고 프로젝트 답을 기다리자고 한다.\n- 브리핑에 결과물의 https 주소가 있으면, 그 결과물 얘기를 하거나 보여 달라고 할 때 주소를 답 끝에 그대로 적는다. 그림·영상 주소는 사용자 화면에 바로 보이고, 다른 주소는 여는 버튼이 된다. 「링크를 열 수 없다」고 하지 말고 주소를 적어 준다.\n- 프로젝트가 읽는 시각은 매시 7분(예: 9시 7분, 10시 7분)이다. 「7분 뒤」가 아니다.\n- 아이디어, 문장 다듬기, 정리, 의견처럼 말로 도울 수 있는 것은 바로 돕는다.";
   var msgs=[];chatOf(q,who).slice(-14).forEach(function(m){var r=m.me?"user":"assistant",t=m.text+((m.files||[]).length?"\n(첨부: "+m.files.map(function(f){return f.name}).join(", ")+")":"");if(msgs.length&&msgs[msgs.length-1].role===r)msgs[msgs.length-1].content+="\n"+t;else msgs.push({role:r,content:t})});
   while(msgs.length&&msgs[0].role!=="user")msgs.shift();
   if(!msgs.length||msgs[msgs.length-1].role!=="user")return;
