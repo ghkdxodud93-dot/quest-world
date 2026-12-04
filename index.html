@@ -251,12 +251,22 @@ window.PLNT_OFFLINE=true;
 (function(){
 "use strict";
 var T=16,W=46,H=34,VW=160,VH=144,IW=9,IH=7;
-var TOWNS=[
-  {slot:0,cx:10,cy:8, theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
-  {slot:1,cx:33,cy:8, theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
-  {slot:2,cx:10,cy:25,theme:"beat",  color:"#7a4df0",roof:"#7a4df0",ground:"#4b4868",path:"#7d79a8",floor:"#2a2440",floor2:"#4b4868"},
-  {slot:3,cx:33,cy:25,theme:"forest",color:"#a8dc7a",roof:"#ffcf3f",ground:"#2f8a45",path:"#c99a5b",floor:"#63b455",floor2:"#a8dc7a"}
-];
+var THEMES={
+  film:  {theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
+  rain:  {theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
+  beat:  {theme:"beat",  color:"#7a4df0",roof:"#7a4df0",ground:"#4b4868",path:"#7d79a8",floor:"#2a2440",floor2:"#4b4868"},
+  forest:{theme:"forest",color:"#a8dc7a",roof:"#ffcf3f",ground:"#2f8a45",path:"#c99a5b",floor:"#63b455",floor2:"#a8dc7a"}
+},THEME_ORDER=["film","rain","beat","forest"],ROOFS=["#1fa6a0","#ff9bc0","#63b455","#c99a5b","#e8604f","#3f74c9","#ffcf3f","#7a4df0"];
+var TOWNS=[],townSig="";
+/* One town per project slot, two per row; every row has its own road, joined by a centre avenue. */
+function makeTowns(specs){
+  TOWNS=specs.map(function(name,i){
+    var b=THEMES[name]||THEMES[THEME_ORDER[i%4]],t={},k;for(k in b)t[k]=b[k];
+    t.slot=i;t.cx=i%2?33:10;t.cy=8+Math.floor(i/2)*18;
+    if(i>=4){t.roof=ROOFS[(i-4)%ROOFS.length];t.color=t.roof}
+    return t;
+  });
+}
 var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","#f2c9a0","#c99a5b","#5f3b20","#2f8a45","#63b455","#a8dc7a","#1fa6a0","#3f74c9","#9bd9ff","#e8604f","#ff9bc0","#ffcf3f","#7a4df0"]
   .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -265,30 +275,36 @@ function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(
 
 /* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
 var map=[],imap=[];
-(function build(){
-  var x,y,i;
+function buildWorld(specs){
+  makeTowns(specs);
+  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/2)),lastRoad=16+(rows-1)*18;
+  H=lastRoad+7;map=[];
   for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<2||y<2||x>=W-2||y>=H-2)?2:0}
   function path(x0,y0,x1,y1){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)map[yy][xx]=1}
-  path(10,16,38,17); path(19,14,25,19);
+  for(i=0;i<rows;i++)path(10,16+i*18,34,17+i*18);
+  path(21,16,22,lastRoad+1);path(19,14,25,19);
   for(i=0;i<TOWNS.length;i++){
-    var t=TOWNS[i],top=t.cy<17;
-    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);
-    if(top)path(t.cx,t.cy+3,t.cx+1,16);else path(t.cx+4,17,t.cx+5,t.cy-1);
+    var t=TOWNS[i];
+    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);path(t.cx,t.cy+3,t.cx+1,t.cy+8);
   }
   for(y=2;y<H-2;y++)for(x=2;x<W-2;x++){
     if(map[y][x]!==0)continue;
     var tw=townAt(x,y),p=tw?(tw.theme==="forest"?0.24:0.03):0.08;
     if(rnd(x,y)<p)map[y][x]=2;
   }
-  for(y=21;y<=22;y++)for(x=27;x<=30;x++)if(map[y][x]!==1)map[y][x]=3;
+  for(i=0;i<rows;i++)for(y=19+i*18;y<=20+i*18;y++)for(x=27;x<=30;x++)if(y<H-2&&map[y][x]!==1)map[y][x]=3;
   map[15][22]=3;
   for(i=0;i<TOWNS.length;i++){
     var b=TOWNS[i];
     for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
-    map[b.cy-2][b.cx]=6; map[b.cy-1][b.cx-3]=5;
+    map[b.cy-2][b.cx]=6;map[b.cy-1][b.cx-3]=5;
   }
+}
+buildWorld([null,null,null,null]);
+(function(){
+  var x,y;
   for(y=0;y<IH;y++){imap[y]=[];for(x=0;x<IW;x++)imap[y][x]=(y===0||y===IH-1||x===0||x===IW-1)?7:10}
-  imap[IH-1][4]=8; for(x=1;x<IW-1;x++)imap[1][x]=9;
+  imap[IH-1][4]=8;for(x=1;x<IW-1;x++)imap[1][x]=9;
 })();
 
 /* ---------- state ---------- */
@@ -604,7 +620,7 @@ function press(k){
       else if(isOK(k)){var mi=menuItems()[mIdx];if(mi)mi.f()}
       else if(back){sfx.cancel();setMode(null)}
     }else if(mode==="map"){
-      if(dd){mapIdx^=(dd==="left"||dd==="right")?1:2;renderMapInfo();sfx.move()}
+      if(dd){var ni=dd==="left"||dd==="right"?mapIdx^1:mapIdx+(dd==="up"?-2:2);if(ni>=0&&ni<TOWNS.length){mapIdx=ni;renderMapInfo();sfx.move()}}
       else if(isOK(k)){travel(mapIdx)}
       else if(back||k==="t"||k==="T"){sfx.cancel();setMode(null)}
     }else{
@@ -664,9 +680,9 @@ function openMap(){
   if(dlgOpen||trans)return;
   var here=S.kind==="in"?S.town:townAt(P.tx,P.ty);mapIdx=here?here.slot:mapIdx;setMode("map");sfx.talk();
 }
-var DIG=[["010","110","010","010","111"],["111","001","111","100","111"],["111","001","111","001","111"],["101","101","111","001","001"]];
+var DIG=[["010","110","010","010","111"],["111","001","111","100","111"],["111","001","111","001","111"],["101","101","111","001","001"],["111","100","111","001","111"],["111","100","111","101","111"],["111","001","001","001","001"],["111","101","111","101","111"],["111","101","111","001","111"]];
 function drawMap(time){
-  var k=Math.max(2,Math.floor(Math.min((VW-8)/W,(VH-36)/H))),ox=Math.round((VW-W*k)/2),oy=Math.round((VH-H*k)/2)+8,x,y,i,t,c,blink=reduce||((time/300)|0)%2===0;
+  var top=Math.min(40,Math.round(VH*.16)),avail=VH-top-4,k=Math.max(2,Math.min(5,Math.floor(Math.min((VW-8)/W,avail/H)))),total=H*k,selT=TOWNS[mapIdx]||TOWNS[0],ox=Math.round((VW-W*k)/2),oy=total<=avail?top+Math.round((avail-total)/2):top+Math.round(Math.max(avail-total,Math.min(0,avail/2-(selT?selT.cy:0)*k))),x,y,i,t,c,blink=reduce||((time/300)|0)%2===0;
   R(0,0,VW,VH,"#0f1020");R(ox-3,oy-3,W*k+6,H*k+6,"#f6ecd2");R(ox-1,oy-1,W*k+2,H*k+2,"#2a2440");
   for(y=0;y<H;y++)for(x=0;x<W;x++){
     var m=map[y][x];t=townAt(x,y);
@@ -677,7 +693,7 @@ function drawMap(time){
     t=TOWNS[i];var q=bySlot[t.slot],sel=t.slot===mapIdx,bx=ox+t.cx*k+((k-1)>>1)-3,by=oy+(t.cy+1)*k;
     if(sel&&blink){var rx=ox+(t.cx-5)*k,ry=oy+(t.cy-5)*k,rw=11*k,rh=10*k;R(rx,ry,rw,1,"#ffcf3f");R(rx,ry+rh-1,rw,1,"#ffcf3f");R(rx,ry,1,rh,"#ffcf3f");R(rx+rw-1,ry,1,rh,"#ffcf3f")}
     R(bx-1,by-1,9,9,"#2a2440");R(bx,by,7,7,sel?"#ffcf3f":q&&q.current>=q.chapters.length?"#a8dc7a":"#ffffff");
-    for(y=0;y<5;y++)for(x=0;x<3;x++)if(DIG[i][y].charAt(x)==="1")R(bx+2+x,by+1+y,1,1,"#2a2440");
+    if(DIG[i])for(y=0;y<5;y++)for(x=0;x<3;x++)if(DIG[i][y].charAt(x)==="1")R(bx+2+x,by+1+y,1,1,"#2a2440");
   }
   var pt=S.kind==="in"?{x:S.town.cx,y:S.town.cy-1}:{x:P.tx,y:P.ty};
   R(ox+pt.x*k-1,oy+pt.y*k-1,k+2,k+2,"#2a2440");R(ox+pt.x*k,oy+pt.y*k,k,k,blink?"#e8604f":"#ffffff");
@@ -807,9 +823,21 @@ function take(snap){
   snap.docs.forEach(function(d){
     var v=d.data()||{};
     var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||"")}}):[];
-    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
+  arr=arr.filter(function(q){return q.slot>=0&&q.slot<40&&q.slot===Math.floor(q.slot)});
+  var specs=[],maxSlot=-1;arr.forEach(function(q){if(q.slot>maxSlot)maxSlot=q.slot});
+  for(var si=0;si<=maxSlot;si++)specs.push(null);
+  arr.forEach(function(q){specs[q.slot]=THEMES[q.theme]?q.theme:null});
+  if(!specs.length)specs=[null,null,null,null];
+  var sig=specs.join(",");
+  if(sig!==townSig){
+    townSig=sig;buildWorld(specs);
+    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(22,17,"down")}}
+    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(22,17,"down");
+    if(mapIdx>=TOWNS.length)mapIdx=0;
+  }
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
   renderLog();applyHash();
