@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T13:52:53Z",
+ "v": "2026-12-04T13:56:07Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -7,7 +7,7 @@
    "town": "쏘리 스튜디오 마을",
    "npc": "미안 감독",
    "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.",
-   "current": 4,
+   "current": 5,
    "chapters": [
     {
      "title": "합본 v24 확인",
@@ -38,10 +38,32 @@
     {
      "title": "17초 컷 고르기",
      "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A·B·C 중 고르기(Kling 15크레딧 승인 포함)"
+    },
+    {
+     "title": "17초 컷 후보 고르기",
+     "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A(드론 먼지, 추천)·B(주유소)·C(바퀴) 중 무엇으로 갈지",
+     "links": [
+      {
+       "label": "후보 A 드론",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-a-no10-drone-dust-v1.jpg"
+      },
+      {
+       "label": "후보 B 주유소",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
+      },
+      {
+       "label": "후보 C 바퀴",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-c-no45-wheel-dust-v1.jpg"
+      },
+      {
+       "label": "A·B·C 비교",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"
+      }
+     ]
     }
    ],
-   "report": "후보 A·B·C가 나와 사용자의 선택을 기다림",
-   "reportAt": "2026-12-04T13:52:30Z",
+   "report": "17초 자리 대체 후보 A·B·C를 올렸어요. 하나 고르면 Kling 1080p 4초로 만들어요.",
+   "reportAt": "2026-12-04T13:56:07Z",
    "gameEventsSeenAt": "2026-12-04T06:54:45Z",
    "checkedAt": "2026-12-04T10:16:38.231Z",
    "gameEvents": [
@@ -95,16 +117,24 @@
      "npc": "미안 감독",
      "status": "waiting",
      "activity": "render",
-     "summary": "17초 자리에 넣을 48번 컷(차가 먼지 날리며 달리는 높은 각도) 시작 그림을 머리 레이어드, 선글라스 머리 위로 고친 v3까지 만들었다. Kling 1080p 4초(15크레딧)로 만들지 답을 기다리는 중.",
-     "updatedAt": "2026-12-04T13:52:30Z",
+     "summary": "48번 v3는 사용자가 별로라고 해서 접었다. 17초 자리 대체 후보 A(10번 드론 먼지 꼬리, 추천)·B(36번 주유소 앞)·C(45번 바퀴 모래)를 콘티 원본 그대로 올렸고, 사용자가 고르길 기다리는 중. 고르면 Kling 1080p 4초(15크레딧) 승인 뒤 생성.",
+     "updatedAt": "2026-12-04T13:56:07Z",
      "links": [
       {
-       "label": "48번 v3",
-       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"
+       "label": "후보 A 드론",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-a-no10-drone-dust-v1.jpg"
       },
       {
-       "label": "합본 v26 미리보기",
-       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v26-preview-720p.mp4"
+       "label": "후보 B 주유소",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"
+      },
+      {
+       "label": "후보 C 바퀴",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-c-no45-wheel-dust-v1.jpg"
+      },
+      {
+       "label": "A·B·C 비교",
+       "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"
       }
      ]
     }
