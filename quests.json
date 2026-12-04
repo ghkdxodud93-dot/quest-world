@@ -1,5 +1,5 @@
 {
- "v": "2026-12-04T14:15:38.523Z",
+ "v": "2026-12-04T14:20:18Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -217,10 +217,20 @@
     {
      "title": "셀피 영상 크레딧 승인",
      "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"
+    },
+    {
+     "title": "셀피 영상 확인",
+     "todo": "ONDAB 셀피 영상을 보고 마음에 드는지, 고칠 곳이 있는지 알려 주기",
+     "links": [
+      {
+       "label": "셀피 영상 480p 5초",
+       "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_141048_edab81d3-d61c-4c63-90d6-1b94829dd4a5.mp4"
+      }
+     ]
     }
    ],
-   "report": "작업 중: 셀피 영상 안1 생성",
-   "reportAt": "2026-12-04T13:43:05Z",
+   "report": "셀피 영상 안1이 완성돼 plnt의 확인을 기다리는 중.",
+   "reportAt": "2026-12-04T14:20:18Z",
    "checkedAt": "2026-12-04T13:18:17.300Z",
    "gameEvents": [
     {
@@ -248,14 +258,14 @@
      "title": "캐릭터 시트 확인"
     }
    ],
-   "status": "working",
+   "status": "waiting",
    "threads": [
     {
      "name": "ONDAB",
-     "status": "working",
-     "summary": "셀피 영상 안1 승인을 받아 생성 중.",
+     "status": "waiting",
+     "summary": "셀피 영상 안1이 완성돼 확인을 기다리는 중.",
      "activity": "draw",
-     "updatedAt": "2026-12-04T13:43:05Z"
+     "updatedAt": "2026-12-04T14:20:18Z"
     },
     {
      "name": "퀘스트",
