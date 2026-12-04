@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="menu" class="box" role="menu" hidden></div>
   <div id="mapInfo" class="box" aria-live="polite" hidden><div id="mapName"></div><div id="mapKeys">방향키로 마을 고르기 · 선택하면 이동 · 취소로 닫기</div></div>
   <section id="book" class="box" aria-label="퀘스트 수첩" hidden>
-    <h2>퀘스트 수첩</h2>
+    <h2>퀘스트 수첩 · 내가 할 일</h2>
     <div id="status">퀘스트를 불러오는 중이에요…</div>
     <div id="list"></div>
     <div id="bookKeys">방향키로 고르고, 선택하면 그 마을로 이동해요. 취소로 돌아가요.</div>
@@ -161,7 +161,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 window.PLNT_OFFLINE=true;
 (function(){
   var REPO="ghkdxodud93-dot/quest-world",API="https://api.github.com/repos/"+REPO,FILE=API+"/contents/quests.json",KEY="plnt-quest-gh1",TKEY="plnt-quest-gh-token";
-  var SEED={"v": "2026-12-04T05:37:00Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 3, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}], "report": "즉시 전달 통로를 만들지 못함 (코디네이터에 예약 작업 생성 도구가 없음). 나머지 규칙은 따르는 중. 합본 v24까지 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}], "report": "즉시 전달 통로를 만들지 못함 (코디네이터에 예약 작업 생성 도구가 없음). 나머지 규칙은 따르는 중. 미국 여행 버전 v3 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "마무리", "todo": "Luv Song 2 믹스와 마스터 마무리하기"}, {"title": "제목과 태그", "todo": "타입비트 제목, 태그, 가격 정하기"}, {"title": "비트스타즈", "todo": "비트스타즈에 업로드하기"}, {"title": "유튜브", "todo": "유튜브 채널에 영상 올리기"}, {"title": "숏폼", "todo": "숏츠, 릴스, 틱톡에 올리기"}, {"title": "다음 비트", "todo": "다음에 올릴 비트 정하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 1, "chapters": [{"title": "곡 방향", "todo": "다음 곡 방향 정하기 (다비치 느낌 여자 발라드)"}, {"title": "가사", "todo": "가사 확정하기 (자연스럽고 공감 가는 흐름)"}, {"title": "생성", "todo": "수노 프롬프트로 곡 생성하고 버전 고르기"}, {"title": "정리", "todo": "고른 곡 정리하고 다음 작업 준비하기"}]}}},st=null,subs=[],busy=false,token="";
+  var SEED={"v": "2026-12-04T06:20:00Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 0, "chapters": [{"title": "수정본 확인", "todo": "MV 프로젝트의 sorry 스레드에 올라온 수정본을 보고 확인하기"}], "report": "합본 v24까지 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "수정본 확인", "todo": "MV 프로젝트의 下雨 스레드에 올라온 수정본을 보고 확인하기"}], "report": "미국 여행 버전 v3 편집 진행.", "reportAt": "2026-12-04T05:36:00Z"}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "최종 데이터 전달", "todo": "직접 믹스·마스터해서 최종 데이터를 만들고 BEATSTARS 프로젝트에 전달하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 0, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에 올라온 가사를 읽고 확인하기"}]}}},st=null,subs=[],busy=false,token="";
   try{token=localStorage.getItem(TKEY)||""}catch(e){}
   try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
   if(!st)st={v:SEED.v,q:SEED.q,queue:[]};
@@ -658,7 +658,7 @@ function renderMenu(){
 }
 function renderMapInfo(){
   var q=bySlot[mapIdx];
-  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(q.current>=q.chapters.length?"클리어":"챕터 "+(q.current+1)+"/"+q.chapters.length):"빈 마을");
+  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(q.current>=q.chapters.length?"할 일 없음":"내 차례: "+(q.chapters[q.current].title||"")):"빈 마을");
 }
 function openMap(){
   if(dlgOpen||trans)return;
@@ -708,15 +708,15 @@ function showQuest(t,justCleared){
   dName.textContent=q.npc||"퀘스트 주민";
   var n=q.chapters.length,cur=q.current;
   if(cur>=n){
-    dChap.textContent=q.name+" · 퀘스트 클리어";
-    say((justCleared?"마지막 챕터까지 끝냈어! ":"")+"모든 챕터를 마쳤어. 정말 수고했어."+(q.report?"\n보고: "+q.report:""));
+    dChap.textContent=q.name+" · 지금 할 일 없음";
+    say((justCleared?"확인했어! 프로젝트에 전달할게.\n":"")+"지금은 네가 할 일이 없어. 프로젝트가 작업 중이야. 확인할 게 생기면 여기에 퀘스트로 뜰 거야."+(q.report?"\n보고: "+q.report:""));
     btn("알겠어요",closeDlg);
     if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
     markBtn();return;
   }
   var ch=q.chapters[cur];
-  dChap.textContent="챕터 "+(cur+1)+"/"+n+" · "+(ch.title||"");
-  say((justCleared?"챕터 클리어! 다음으로 가자.\n":(cur===0&&q.intro?q.intro+"\n":""))+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
+  dChap.textContent="내 차례 · "+(ch.title||"");
+  say((justCleared?"확인했어! 다음 할 일이 있어.\n":"")+"지금 할 일: "+(ch.todo||"")+(q.report?"\n보고: "+q.report:""));
   btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
   btn("아직이에요",function(){sfx.cancel();closeDlg()});
   if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
@@ -786,17 +786,15 @@ function renderLog(){
     var card=el("div","q"+(done?" clear":"")+(mode==="book"&&idx===menuIdx?" sel":""));if(t)card.style.setProperty("--c",t.color);
     card.appendChild(el("div","town",(idx+1)+" · "+(q.town||"")+(q.npc?" · "+q.npc:"")));
     card.appendChild(el("h3",null,q.name));
-    var pips=el("div","pips");for(var i=0;i<n;i++)pips.appendChild(el("i",i<q.current?"done":i===q.current?"now":""));
-    pips.setAttribute("aria-label",n+"개 챕터 중 "+Math.min(q.current,n)+"개 완료");card.appendChild(pips);
-    if(done){card.appendChild(el("div","lbl","퀘스트 클리어"));card.appendChild(el("p","todo","모든 챕터를 마쳤어요."))}
-    else{card.appendChild(el("div","lbl","챕터 "+(q.current+1)+"/"+n+" · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
+    if(done){card.appendChild(el("div","lbl","지금 할 일 없음"));card.appendChild(el("p","todo","프로젝트가 작업 중이에요."))}
+    else{card.appendChild(el("div","lbl","내 차례 · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
     if(q.report)card.appendChild(el("p","rep","보고: "+q.report));
     card.addEventListener("click",function(){travel(q.slot)});
     listEl.appendChild(card);
     if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
   });
   var pend=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE().pending:0;
-  countEl.textContent=status==="ready"?"남은 할 일 "+open+"개"+(pend?" · 전달 대기 "+pend+"건":""):"";
+  countEl.textContent=status==="ready"?"내 차례 "+open+"개"+(pend?" · 전달 대기 "+pend+"건":""):"";
   if(status==="ready"){statusEl.hidden=true}
   else{statusEl.hidden=false;statusEl.textContent=status==="loading"?"퀘스트를 불러오는 중이에요…":status==="empty"?"아직 퀘스트가 없어요. Claude에게 프로젝트를 추가해 달라고 말해 주세요.":"퀘스트를 불러오지 못했어요. Claude에 로그인한 상태로 이 페이지를 다시 열어 주세요."}
 }
