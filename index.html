@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLNT 퀘스트 월드</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout idea: the pixel world fills the whole window. Menus, the quest book and dialogue are boxes drawn over the world, driven by keyboard or by on-screen buttons on phones. One visual world, single theme by choice. */
+@font-face{font-family:"Galmuri11";src:url("Galmuri11.woff2") format("woff2");font-display:swap}
+:root{
+  color-scheme:dark;
+  --ink:#0f1020; --ink-2:#2a2440; --line:#4b4868;
+  --paper:#f6ecd2; --gold:#ffcf3f; --mint:#2f8a45; --red:#e8604f;
+  --px:"Galmuri11","Apple SD Gothic Neo","Malgun Gothic",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--ink-2);font-family:var(--px);line-height:1.4;overflow:hidden;-webkit-font-smoothing:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.box{background:var(--paper);color:var(--ink-2);border:.17em solid var(--ink-2);box-shadow:inset 0 0 0 .12em var(--paper),inset 0 0 0 .2em var(--ink-2);border-radius:.3em;padding:.6em .8em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;height:100%;overflow:hidden;font-size:24px;background:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cv{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
+#place[hidden]{display:none}
+#hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
+#hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
+#count{color:var(--gold)!important}
+#count:empty{display:none}
+#mBtn{display:none}
+</style>
+<main id="stage">
+  <canvas id="cv" aria-label="게임 화면"></canvas>
+  <div id="place" class="box" hidden></div>
+  <div id="hud">
+    <span id="count"></span>
+    <span id="keys">Q 메뉴 · T 지도 · Z 선택 · X 취소</span>
+    <button id="mBtn" type="button" tabindex="-1">메뉴</button>
+  </div>
+
+<style>
+#menu{position:absolute;right:.4em;top:2.4em;display:flex;flex-direction:column;gap:.2em;min-width:9em;z-index:6}
+#menu[hidden],#book[hidden],#dlg[hidden]{display:none}
+#menu button,#dBtns button{background:none;border:0;padding:0 0 0 1em;position:relative;text-align:left}
+#menu button.sel::before,#dBtns button.sel::before{content:"▶";position:absolute;left:0}
+.ico{width:.8em;height:.8em;margin-right:.35em;vertical-align:-.05em;image-rendering:pixelated;image-rendering:crisp-edges}
+#mapInfo{position:absolute;left:.4em;right:.4em;top:.4em;max-width:36em;margin:0 auto;z-index:6;padding:.3em .8em;text-align:center}
+#mapInfo[hidden]{display:none}
+#mapName{overflow-wrap:anywhere}
+#mapKeys{font-size:.5em;line-height:1.6;color:var(--line)}
+@media (max-width:700px){#mapKeys{font-size:.75em}}
+.mapping #hud,.mapping #place{display:none!important}
+#book{position:absolute;left:.4em;right:.4em;top:.4em;bottom:.4em;max-width:36em;margin:0 auto;display:flex;flex-direction:column;z-index:7}
+#book h2{font-size:1em;font-weight:400;margin:0 0 .3em;border-bottom:.1em solid var(--ink-2)}
+#list{flex:1;min-height:0;overflow-y:auto}
+#status{padding:.4em 0}
+#status[hidden]{display:none}
+.q{position:relative;padding:.3em .3em .4em 1.2em;border-bottom:.1em dashed var(--line);cursor:pointer}
+.q.sel{background:#fff}
+.q.sel::before{content:"▶";position:absolute;left:.1em;top:.3em}
+.q .town{color:var(--line);font-size:.5em;line-height:1.6}
+.q h3{font-size:1em;font-weight:400;margin:0;overflow-wrap:anywhere}
+.pips{display:flex;gap:.12em;margin:.2em 0}
+.pips i{flex:1;height:.3em;background:var(--line);border:.04em solid var(--ink-2)}
+.pips i.done{background:var(--mint)}.pips i.now{background:var(--gold)}
+.q .lbl{color:var(--red);font-size:.5em;line-height:1.6}
+.q .todo{margin:0;overflow-wrap:anywhere}
+.q.clear .lbl{color:var(--mint)}
+#bookKeys{font-size:.5em;line-height:1.6;padding-top:.4em;color:var(--line)}
+@media (max-width:700px){.q .town,.q .lbl,#bookKeys{font-size:.75em}}
+</style>
+  <div id="menu" class="box" role="menu" hidden></div>
+  <div id="mapInfo" class="box" aria-live="polite" hidden><div id="mapName"></div><div id="mapKeys">방향키로 마을 고르기 · 선택하면 이동 · 취소로 닫기</div></div>
+  <section id="book" class="box" aria-label="퀘스트 수첩" hidden>
+    <h2>퀘스트 수첩</h2>
+    <div id="status">퀘스트를 불러오는 중이에요…</div>
+    <div id="list"></div>
+    <div id="bookKeys">방향키로 고르고, 선택하면 그 마을로 이동해요. 취소로 돌아가요.</div>
+  </section>
+
+<style>
+#dlg{position:absolute;left:.4em;right:.4em;bottom:.4em;max-width:36em;margin:0 auto;z-index:5}
+#dName{display:inline-block;background:var(--ink-2);color:var(--gold);padding:0 .4em}
+#dChap{margin:0;color:var(--red)}
+#dText{margin:0;min-height:2.8em;white-space:pre-wrap;overflow-wrap:anywhere}
+#dBtns{position:absolute;right:0;bottom:100%;margin-bottom:.3em;display:flex;flex-direction:column;gap:.1em;min-width:7em}
+#dBtns:empty{display:none}
+#dBtns button:disabled{opacity:.5}
+#touch{display:none;position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;user-select:none;-webkit-user-select:none;pointer-events:none;font-size:14px;z-index:9}
+#touch button{pointer-events:auto;background:rgba(42,36,64,.82);color:#fff;border:2px solid var(--ink);touch-action:none}
+#touch button:active{background:var(--line)}
+#pad{display:grid;grid-template:repeat(3,48px)/repeat(3,48px)}
+#pad [data-d=up]{grid-area:1/2}#pad [data-d=left]{grid-area:2/1}#pad [data-d=right]{grid-area:2/3}#pad [data-d=down]{grid-area:3/2}
+#ab{display:flex;gap:10px;align-items:flex-end}
+#aBtn,#bBtn{width:64px;height:64px;border-radius:50%}
+#aBtn{border-color:var(--gold)!important;color:var(--gold)!important;margin-bottom:22px}
+@media (hover:none),(pointer:coarse){
+  #touch{display:flex}#mBtn{display:block}#keys{display:none}
+  #dlg{bottom:176px}#book{bottom:176px}
+}
+</style>
+<style>
+#talk,#edit{position:absolute;left:.4em;right:.4em;top:.4em;bottom:.4em;max-width:40em;margin:0 auto;display:flex;flex-direction:column;z-index:8}
+#talk[hidden],#edit[hidden]{display:none}
+#talk h2,#edit h2{font-size:1em;font-weight:400;margin:0 0 .3em;border-bottom:.1em solid var(--ink-2);overflow-wrap:anywhere}
+#tLog{flex:1;min-height:0;overflow-y:auto;font-size:.75em;line-height:1.5}
+.ln{margin:0 0 .5em;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln b{font-weight:400;color:var(--red)}
+.ln.u b{color:#3f74c9}
+.ln.sys{color:var(--line)}
+#tIn,#eIn{font:inherit;font-size:.75em;line-height:1.5;color:var(--ink-2);background:#fff;border:.13em solid var(--ink-2);padding:.3em .5em;width:100%;resize:none;border-radius:0}
+#tIn:focus,#eIn:focus{outline:.13em solid var(--gold)}
+#eIn{flex:1;min-height:0}
+.keys{display:flex;flex-wrap:wrap;gap:.3em 1em;align-items:center;justify-content:space-between;font-size:.5em;line-height:1.6;padding-top:.5em;color:var(--line)}
+.keys button{background:var(--ink-2);color:#fff;border:0;padding:.2em .8em;font-size:1.3em}
+#eHelp{font-size:.5em;line-height:1.6;color:var(--line);margin:0 0 .5em}
+@media (max-width:700px){#tLog,#tIn,#eIn{font-size:.9em}.keys,#eHelp{font-size:.75em}}
+.typing #touch,.typing #hud{display:none!important}
+</style>
+  <section id="talk" class="box" aria-label="NPC와 대화" hidden>
+    <h2 id="tTitle"></h2>
+    <div id="tLog" aria-live="polite"></div>
+    <label for="tIn" hidden>보낼 말</label>
+    <textarea id="tIn" rows="2" placeholder="여기에 할 말이나 시킬 일을 적어요"></textarea>
+    <div class="keys"><span>Enter 보내기 · Shift+Enter 줄바꿈 · Esc 나가기 · PageUp/PageDown 스크롤</span><span><button id="tSend" type="button" tabindex="-1">보내기</button> <button id="tClose" type="button" tabindex="-1">나가기</button></span></div>
+  </section>
+  <section id="edit" class="box" aria-label="프로젝트 지시 수정" hidden>
+    <h2 id="eTitle"></h2>
+    <p id="eHelp">이 프로젝트에서 NPC가 항상 지켜야 할 지시를 적어요. 대화할 때마다 함께 전달돼요.</p>
+    <label for="eIn" hidden>프로젝트 지시</label>
+    <textarea id="eIn"></textarea>
+    <div class="keys"><span id="eKeys">Ctrl+Enter 저장 · Esc 취소</span><span><button id="eSave" type="button" tabindex="-1">저장</button> <button id="eClose" type="button" tabindex="-1">취소</button></span></div>
+  </section>
+
+  <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
+    <div id="dName"></div>
+    <p id="dChap"></p>
+    <p id="dText"></p>
+    <div id="dBtns" class="box"></div>
+  </div>
+  <div id="touch">
+    <div id="pad" aria-label="이동 버튼">
+      <button type="button" tabindex="-1" data-d="up" aria-label="위로">▲</button>
+      <button type="button" tabindex="-1" data-d="left" aria-label="왼쪽으로">◀</button>
+      <button type="button" tabindex="-1" data-d="right" aria-label="오른쪽으로">▶</button>
+      <button type="button" tabindex="-1" data-d="down" aria-label="아래로">▼</button>
+    </div>
+    <div id="ab">
+      <button id="bBtn" type="button" tabindex="-1">취소</button>
+      <button id="aBtn" type="button" tabindex="-1">선택</button>
+    </div>
+  </div>
+</main>
+
+<script>
+/* Offline build: progress is kept in this browser only. */
+window.PLNT_OFFLINE=true;
+(function(){
+  var SEED_VERSION="2026-12-04a",SEED={"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 0, "chapters": [{"title": "콘셉트", "todo": "MV 콘셉트와 줄거리를 한 장으로 확정하기"}, {"title": "스토리보드", "todo": "스토리보드 컷 목록 확정하기"}, {"title": "캐릭터와 배경", "todo": "캐릭터 시트와 배경 시안 확정하기"}, {"title": "프리비즈", "todo": "블렌더 프리비즈 완성하기"}, {"title": "컷 생성", "todo": "모든 컷 영상 생성하고 검수하기"}, {"title": "편집", "todo": "컷 편집, 색 보정, 음악 싱크 맞추기"}, {"title": "공개", "todo": "최종 출력하고 업로드하기"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 0, "chapters": [{"title": "마무리", "todo": "Luv Song 2 믹스와 마스터 마무리하기"}, {"title": "제목과 태그", "todo": "타입비트 제목, 태그, 가격 정하기"}, {"title": "비트스타즈", "todo": "비트스타즈에 업로드하기"}, {"title": "유튜브", "todo": "유튜브 채널에 영상 올리기"}, {"title": "숏폼", "todo": "숏츠, 릴스, 틱톡에 올리기"}, {"title": "다음 비트", "todo": "다음에 올릴 비트 정하기"}]}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 1, "chapters": [{"title": "곡 방향", "todo": "다음 곡 방향 정하기 (다비치 느낌 여자 발라드)"}, {"title": "가사", "todo": "가사 확정하기 (자연스럽고 공감 가는 흐름)"}, {"title": "생성", "todo": "수노 프롬프트로 곡 생성하고 버전 고르기"}, {"title": "정리", "todo": "고른 곡 정리하고 다음 작업 준비하기"}]}},KEY="plnt-quest-offline",state=null,subs=[];
+  try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.v===SEED_VERSION&&raw.q)state=raw.q}catch(e){}
+  if(!state)state=JSON.parse(JSON.stringify(SEED));
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({v:SEED_VERSION,q:state}))}catch(e){}}
+  function emit(){var snap={metadata:{fromCache:false},docs:Object.keys(state).map(function(id){var v=state[id];return{id:id,exists:true,data:function(){return v}}})};subs.forEach(function(cb){cb(snap)})}
+  var db={
+    doc:function(path){var p=path.split("/"),isQ=p[0]==="quests",id=p[1];return{
+      get:function(){var v=isQ?state[id]:null;return Promise.resolve({id:id,exists:!!v,data:function(){return v||undefined}})},
+      update:function(d){if(!isQ||!state[id])return Promise.reject({code:"invalid_argument"});var n={},k;for(k in state[id])n[k]=state[id][k];for(k in d)n[k]=d[k];state[id]=n;save();setTimeout(emit,0);return Promise.resolve()},
+      set:function(d){if(isQ){state[id]=d;save();setTimeout(emit,0)}return Promise.resolve()}}},
+    collection:function(){return{onSnapshot:function(cb){subs.push(cb);setTimeout(emit,0);return function(){}}}}
+  };
+  window.claude={use:function(n){return Promise.resolve(n==="db"?db:null)}};
+  if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var T=16,W=46,H=34,VW=160,VH=144,IW=9,IH=7;
+var TOWNS=[
+  {slot:0,cx:10,cy:8, theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
+  {slot:1,cx:33,cy:8, theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
+  {slot:2,cx:10,cy:25,theme:"beat",  color:"#7a4df0",roof:"#7a4df0",ground:"#4b4868",path:"#7d79a8",floor:"#2a2440",floor2:"#4b4868"},
+  {slot:3,cx:33,cy:25,theme:"forest",color:"#a8dc7a",roof:"#ffcf3f",ground:"#2f8a45",path:"#c99a5b",floor:"#63b455",floor2:"#a8dc7a"}
+];
+var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","#f2c9a0","#c99a5b","#5f3b20","#2f8a45","#63b455","#a8dc7a","#1fa6a0","#3f74c9","#9bd9ff","#e8604f","#ff9bc0","#ffcf3f","#7a4df0"]
+  .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
+function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=7&&Math.abs(y-t.cy)<=6)return t}return null}
+
+/* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
+var map=[],imap=[];
+(function build(){
+  var x,y,i;
+  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<2||y<2||x>=W-2||y>=H-2)?2:0}
+  function path(x0,y0,x1,y1){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)map[yy][xx]=1}
+  path(10,16,38,17); path(19,14,25,19);
+  for(i=0;i<TOWNS.length;i++){
+    var t=TOWNS[i],top=t.cy<17;
+    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);
+    if(top)path(t.cx,t.cy+3,t.cx+1,16);else path(t.cx+4,17,t.cx+5,t.cy-1);
+  }
+  for(y=2;y<H-2;y++)for(x=2;x<W-2;x++){
+    if(map[y][x]!==0)continue;
+    var tw=townAt(x,y),p=tw?(tw.theme==="forest"?0.24:0.03):0.08;
+    if(rnd(x,y)<p)map[y][x]=2;
+  }
+  for(y=21;y<=22;y++)for(x=27;x<=30;x++)if(map[y][x]!==1)map[y][x]=3;
+  map[15][22]=3;
+  for(i=0;i<TOWNS.length;i++){
+    var b=TOWNS[i];
+    for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
+    map[b.cy-2][b.cx]=6; map[b.cy-1][b.cx-3]=5;
+  }
+  for(y=0;y<IH;y++){imap[y]=[];for(x=0;x<IW;x++)imap[y][x]=(y===0||y===IH-1||x===0||x===IW-1)?7:10}
+  imap[IH-1][4]=8; for(x=1;x<IW-1;x++)imap[1][x]=9;
+})();
+
+/* ---------- state ---------- */
+var quests=[],bySlot={},status="loading",db=null,busy=false;
+var S={kind:"world",town:null};
+var P={tx:22,ty:17,px:22*T,py:17*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
+var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,trans=null,lastPlace=null,placeTimer=null;
+var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function sw(){return S.kind==="world"?W:IW}
+function sh(){return S.kind==="world"?H:IH}
+function tile(x,y){return S.kind==="world"?map[y][x]:imap[y][x]}
+function npcHere(x,y){return S.kind==="in"&&x===4&&y===2?S.town:null}
+function walkable(x,y){
+  if(x<0||y<0||x>=sw()||y>=sh())return false;var t=tile(x,y);
+  if(S.kind==="world")return t===0||t===1||t===6;
+  return(t===10||t===8)&&!npcHere(x,y);
+}
+function place(x,y,dir){P.tx=x;P.ty=y;P.px=x*T;P.py=y*T;P.dir=dir;P.moving=false}
+try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
+
+/* ---------- sound ---------- */
+var AC=null,soundOn=true;
+try{soundOn=localStorage.getItem("plnt-quest-sound")!=="off"}catch(e){}
+function note(f,at,dur,vol){
+  if(!soundOn)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+at;
+    o.type="square";o.frequency.value=f;g.gain.setValueAtTime(vol||.035,t0);g.gain.setValueAtTime(0,t0+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.02);
+  }catch(e){}
+}
+var lastBump=0;
+var sfx={
+  talk:function(){note(660,0,.05);note(880,.05,.05)},
+  move:function(){note(520,0,.03)},
+  cancel:function(){note(330,0,.06)},
+  door:function(){note(392,0,.07);note(294,.08,.09)},
+  bump:function(){var n=Date.now();if(n-lastBump>350){lastBump=n;note(98,0,.06,.05)}},
+  clear:function(){[523,659,784,1047,784,1047].forEach(function(f,i){note(f,i*.09,i===5?.28:.08)})}
+};
+function setSound(on){soundOn=on;try{localStorage.setItem("plnt-quest-sound",on?"on":"off")}catch(e){}renderMenu()}
+
+/* ---------- screen ---------- */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d",{willReadFrequently:true}),stage=document.getElementById("stage");
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135))));
+  VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+"px";cv.style.height=VH*s+"px";
+  ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
+resize();
+
+var qmap=new Map();
+function quantize(){
+  var img=ctx.getImageData(0,0,VW,VH),d=new Uint32Array(img.data.buffer),i,v,o;
+  for(i=0;i<d.length;i++){
+    v=d[i];o=qmap.get(v);
+    if(o===undefined){
+      var r=v&255,g=(v>>>8)&255,b=(v>>>16)&255,best=0,bd=1e9;
+      for(var k=0;k<PAL.length;k++){var p=PAL[k],dd=(r-p[0])*(r-p[0])+(g-p[1])*(g-p[1])+(b-p[2])*(b-p[2]);if(dd<bd){bd=dd;best=k}}
+      p=PAL[best];o=((255<<24)|(p[2]<<16)|(p[1]<<8)|p[0])>>>0;
+      if(qmap.size>30000)qmap.clear();qmap.set(v,o);
+    }
+    d[i]=o;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawGround(x,y,sx,sy,time){
+  var t=map[y][x],tw=townAt(x,y),r=rnd(x,y),g=tw?tw.ground:"#63b455";
+  if(t===1||t===6){
+    R(sx,sy,T,T,tw?tw.path:"#f2c9a0");
+    var pd=tw&&tw.theme==="beat"?"#4b4868":tw&&tw.theme==="rain"?"#7d79a8":"#c99a5b";
+    R(sx+2,sy+3,1,1,pd);R(sx+10,sy+3,1,1,pd);R(sx+6,sy+7,1,1,pd);R(sx+14,sy+7,1,1,pd);R(sx+2,sy+11,1,1,pd);R(sx+10,sy+11,1,1,pd);R(sx+6,sy+15,1,1,pd);R(sx+14,sy+15,1,1,pd);
+    if(r<.18){R(sx+4,sy+9,3,1,pd);R(sx+5,sy+10,2,1,pd)}
+    if(tw&&tw.theme==="beat"&&(x+y)%4===0)R(sx+7,sy+7,2,2,r<.5?"#ff9bc0":"#9bd9ff");
+    return;
+  }
+  if(t===3){
+    R(sx,sy,T,T,"#3f74c9");var o=reduce?0:((time/400+x)|0)%2;
+    R(sx+2+o*3,sy+4,5,1,"#9bd9ff");R(sx+8-o*2,sy+10,5,1,"#9bd9ff");return;
+  }
+  R(sx,sy,T,T,g);
+  if(tw&&tw.theme==="beat"){if(r<.2)R(sx+5,sy+6,1,1,"#7d79a8");return}
+  var dk=g==="#63b455"?"#2f8a45":g==="#a8dc7a"?"#63b455":g==="#2f8a45"?"#63b455":"#2f8a45";
+  R(sx+1,sy+1,1,1,dk);R(sx+9,sy+1,1,1,dk);R(sx+5,sy+5,1,1,dk);R(sx+13,sy+5,1,1,dk);R(sx+1,sy+9,1,1,dk);R(sx+9,sy+9,1,1,dk);R(sx+5,sy+13,1,1,dk);R(sx+13,sy+13,1,1,dk);
+  if(t===0&&r>.45&&r<=.86){R(sx+3,sy+8,1,3,dk);R(sx+5,sy+6,1,5,dk);R(sx+7,sy+8,1,3,dk);R(sx+10,sy+10,1,3,dk);R(sx+12,sy+8,1,5,dk);R(sx+14,sy+10,1,3,dk)}
+  if(t===0&&r>.86){
+    var fc=tw&&tw.theme==="film"?"#ff9bc0":tw&&tw.theme==="forest"?"#ffcf3f":tw&&tw.theme==="rain"?"#9bd9ff":"#ffffff";
+    R(sx+6,sy+6,3,3,fc);R(sx+7,sy+7,1,1,"#e8604f");
+  }
+}
+function drawTree(sx,sy,x,y){
+  var tw=townAt(x,y),dark=tw&&(tw.theme==="forest"||tw.theme==="beat");
+  var o="#2a2440",c1=dark?"#2f8a45":"#2f8a45",c2=dark?"#2f8a45":"#63b455",c3=dark?"#63b455":"#a8dc7a";
+  R(sx+5,sy+10,6,6,o);R(sx+6,sy+10,4,5,"#5f3b20");R(sx+7,sy+11,1,3,"#c99a5b");
+  var rows=[[5,6],[3,10],[2,12],[1,14],[0,16],[0,16],[0,16],[0,16],[0,16],[0,16],[1,14],[1,14],[2,12],[4,8]];
+  for(var i=0;i<rows.length;i++)R(sx+rows[i][0],sy-7+i,rows[i][1],1,o);
+  for(i=1;i<rows.length-1;i++)R(sx+rows[i][0]+1,sy-7+i,rows[i][1]-2,1,i>8?c1:c2);
+  R(sx+4,sy-4,4,1,c3);R(sx+3,sy-3,3,1,c3);R(sx+3,sy-2,2,2,c3);R(sx+9,sy-3,2,1,c3);
+  R(sx+10,sy,3,1,c1);R(sx+11,sy+1,3,2,c1);R(sx+6,sy+2,2,1,c1);R(sx+3,sy+3,2,1,c1);
+}
+function drawSign(sx,sy,c){R(sx+7,sy+8,2,8,"#5f3b20");R(sx+2,sy+1,12,8,"#5f3b20");R(sx+3,sy+2,10,6,"#f6ecd2");R(sx+5,sy+4,6,2,c)}
+function icon(theme,ix,iy,rf){
+  var i;
+  if(theme==="film"){R(ix,iy+4,16,10,"#2a2440");R(ix,iy,16,4,"#ffffff");for(i=0;i<4;i++)R(ix+1+i*4,iy,2,4,"#2a2440");R(ix+3,iy+7,10,1,"#ffffff");R(ix+3,iy+10,7,1,"#ffffff")}
+  else if(theme==="rain"){R(ix+1,iy+3,14,5,"#ffcf3f");R(ix+3,iy+1,10,2,"#ffcf3f");R(ix+7,iy+8,2,6,"#ffffff");R(ix+5,iy+13,3,1,"#ffffff");R(ix+3,iy+10,1,2,"#9bd9ff");R(ix+12,iy+11,1,2,"#9bd9ff")}
+  else if(theme==="beat"){R(ix+6,iy,4,14,"#ffcf3f");R(ix,iy+5,16,4,"#ffcf3f");R(ix+3,iy+2,10,10,"#ffcf3f");R(ix+6,iy+5,4,4,"#ffffff")}
+  else{R(ix+10,iy,2,11,"#ffffff");R(ix+10,iy,5,3,"#ffffff");R(ix+5,iy+9,7,5,"#ffffff");R(ix+6,iy+10,4,2,rf)}
+}
+function drawBuilding(t,sx,sy){
+  var w=5*T,rf=t.roof;
+  R(sx,sy+20,w,28,"#f6ecd2");R(sx,sy+44,w,4,"#c99a5b");
+  R(sx-3,sy,w+6,22,rf);R(sx-3,sy+18,w+6,4,"#2a2440");R(sx-3,sy,w+6,2,"#ffffff");
+  R(sx+33,sy+29,14,19,"#2a2440");R(sx+35,sy+31,10,17,"#5f3b20");R(sx+43,sy+40,1,2,"#ffcf3f");
+  R(sx+8,sy+27,14,11,"#2a2440");R(sx+9,sy+28,12,9,"#9bd9ff");
+  R(sx+58,sy+27,14,11,"#2a2440");R(sx+59,sy+28,12,9,"#9bd9ff");
+  var i,o="#2a2440";
+  for(i=0;i<11;i++){if(i<4||i>5)R(sx-1+i*8,sy+6,4,1,o);R(sx+3+i*8>sx+w?sx+w:sx+3+i*8,sy+12,4,1,o)}
+  R(sx+26,sy,28,18,o);R(sx+27,sy+1,26,16,rf);
+  for(i=0;i<5;i++){R(sx+3+i*17,sy+24,3,1,"#c99a5b");R(sx+10+i*15,sy+41,3,1,"#c99a5b")}
+  R(sx+7,sy+38,16,4,o);R(sx+8,sy+39,14,2,"#5f3b20");R(sx+9,sy+37,2,2,"#e8604f");R(sx+13,sy+37,2,2,"#ff9bc0");R(sx+17,sy+37,2,2,"#ffcf3f");
+  R(sx+57,sy+38,16,4,o);R(sx+58,sy+39,14,2,"#5f3b20");R(sx+59,sy+37,2,2,"#ffcf3f");R(sx+63,sy+37,2,2,"#e8604f");R(sx+67,sy+37,2,2,"#ff9bc0");
+  R(sx+14,sy+28,1,9,o);R(sx+64,sy+28,1,9,o);R(sx+10,sy+29,2,1,"#ffffff");R(sx+60,sy+29,2,1,"#ffffff");
+  icon(t.theme,sx+32,sy+2,rf);
+}
+function furniture(t,x,sx,sy){
+  var o="#2a2440",i;
+  if(x===1||x===2){
+    R(sx,sy,16,16,o);R(sx+1,sy+1,14,14,"#5f3b20");R(sx+1,sy+5,14,1,o);R(sx+1,sy+10,14,1,o);
+    var bc=["#e8604f","#3f74c9","#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#f6ecd2"];
+    for(i=0;i<6;i++){R(sx+2+i*2,sy+2,1,3,bc[(i+x)%7]);R(sx+3+i*2,sy+7,1,3,bc[(i*3+x)%7]);if(i<4)R(sx+2+i*3,sy+12,2,3,bc[(i*2+x+1)%7])}
+  }else if(x===4){
+    R(sx,sy,16,12,o);R(sx+1,sy+1,14,10,"#c99a5b");R(sx+2,sy+2,5,4,"#f6ecd2");R(sx+8,sy+2,6,3,t.color);R(sx+3,sy+7,4,3,"#ffcf3f");R(sx+9,sy+6,5,4,"#f6ecd2");
+    R(sx+3,sy+2,1,1,"#e8604f");R(sx+10,sy+6,1,1,"#e8604f");R(sx+2,sy+12,2,4,o);R(sx+12,sy+12,2,4,o);
+  }else if(x===6){
+    R(sx,sy+8,16,8,o);R(sx+1,sy+9,14,6,"#c99a5b");R(sx+1,sy+9,14,1,"#f2c9a0");
+    R(sx+3,sy,10,8,o);R(sx+4,sy+1,8,5,t.color);R(sx+5,sy+2,3,1,"#ffffff");R(sx+7,sy+8,2,1,o);
+    R(sx+4,sy+11,8,2,"#f6ecd2");R(sx+5,sy+11,1,1,o);R(sx+7,sy+11,1,1,o);R(sx+9,sy+11,1,1,o);R(sx+13,sy+11,2,2,"#e8604f");
+  }else if(x===7){
+    R(sx+4,sy+9,8,7,o);R(sx+5,sy+10,6,5,"#e8604f");R(sx+5,sy+10,6,1,"#ff9bc0");
+    R(sx+2,sy+1,12,9,o);R(sx+3,sy+2,10,7,"#2f8a45");R(sx+4,sy+2,4,2,"#a8dc7a");R(sx+9,sy+5,3,2,"#63b455");R(sx+5,sy+6,2,2,"#63b455");
+  }else{
+    var a=x===3;
+    if(t.theme==="film"){if(a){R(sx+7,sy+9,2,6,o);R(sx+3,sy+15,10,1,o);R(sx+1,sy+2,12,7,o);R(sx+2,sy+3,10,5,"#4b4868");R(sx+12,sy+4,3,3,"#9bd9ff");R(sx+3,sy,3,3,o);R(sx+8,sy,3,3,o)}else{R(sx+7,sy+8,2,7,o);R(sx+4,sy+15,8,1,o);R(sx+2,sy,12,9,o);R(sx+3,sy+1,10,7,"#ffcf3f");R(sx+5,sy+3,6,3,"#ffffff")}}
+    else if(t.theme==="rain"){if(a){R(sx+3,sy+7,10,9,o);R(sx+4,sy+8,8,7,"#3f74c9");R(sx+5,sy,1,9,"#e8604f");R(sx+4,sy,3,1,"#e8604f");R(sx+9,sy+1,1,8,"#ffcf3f");R(sx+8,sy+1,3,1,"#ffcf3f")}else{R(sx+2,sy+2,12,13,o);R(sx+3,sy+3,10,11,"#9bd9ff");R(sx+3,sy+9,10,5,"#3f74c9");R(sx+5,sy+5,1,2,"#ffffff");R(sx+9,sy+4,1,2,"#ffffff");R(sx+7,sy+11,2,1,"#9bd9ff")}}
+    else if(t.theme==="beat"){R(sx+1,sy,14,16,o);R(sx+2,sy+1,12,14,"#4b4868");R(sx+5,sy+2,6,4,o);R(sx+6,sy+3,4,2,"#7d79a8");R(sx+3,sy+7,10,8,o);R(sx+4,sy+8,8,6,"#7d79a8");R(sx+6,sy+10,4,2,a?"#ff9bc0":"#9bd9ff")}
+    else{if(a){R(sx,sy+5,16,9,o);R(sx+1,sy+6,14,7,"#4b4868");for(i=0;i<7;i++)R(sx+1+i*2,sy+9,1,4,"#ffffff");R(sx+2,sy+7,3,1,"#9bd9ff");R(sx+7,sy+7,2,1,"#e8604f");R(sx+2,sy+14,2,2,o);R(sx+12,sy+14,2,2,o)}else{R(sx+6,sy+9,4,7,"#5f3b20");R(sx+1,sy+1,14,9,o);R(sx+2,sy+2,12,7,"#e8604f");R(sx+4,sy+3,2,2,"#ffffff");R(sx+9,sy+4,3,2,"#ffffff");R(sx+6,sy+6,2,1,"#ffffff")}}
+  }
+}
+function drawRoom(t,camX,camY){
+  var x,y,sx,sy,o="#2a2440";
+  for(y=0;y<IH;y++)for(x=0;x<IW;x++){
+    sx=x*T-camX;sy=y*T-camY;var m=imap[y][x];
+    if(m===7){
+      if(y===0){R(sx,sy,T,T,"#f6ecd2");R(sx,sy,T,4,t.roof);R(sx,sy+4,T,1,o);R(sx,sy+14,T,2,"#5f3b20");R(sx+((x*5)%9)+2,sy+8,3,1,"#c99a5b");
+        if(x===2||x===6){R(sx+2,sy+5,12,8,o);R(sx+3,sy+6,10,6,"#9bd9ff");R(sx+8,sy+6,1,6,o);R(sx+4,sy+7,2,1,"#ffffff")}
+        if(x===4){R(sx+1,sy+4,14,10,o);icon(t.theme,sx,sy,t.roof)}
+      }else R(sx,sy,T,T,o);
+      continue;
+    }
+    R(sx,sy,T,T,t.floor2);
+    R(sx,sy+3,T,1,t.floor);R(sx,sy+7,T,1,t.floor);R(sx,sy+11,T,1,t.floor);R(sx,sy+15,T,1,t.floor);
+    R(sx+((x*5+y*3)%11)+2,sy,1,3,t.floor);R(sx+((x*7+y)%10)+3,sy+8,1,3,t.floor);R(sx+((x*3+y*5)%12)+1,sy+4,1,3,t.floor);
+    if(m===8){R(sx,sy+2,16,13,o);R(sx+1,sy+3,14,11,"#e8604f");R(sx+3,sy+5,10,7,"#ffcf3f");R(sx+5,sy+7,6,3,"#e8604f")}
+    if(m===9)furniture(t,x,sx,sy);
+  }
+  sx=3*T-camX+2;sy=3*T-camY+3;
+  R(sx,sy,3*T-4,2*T-6,o);R(sx+1,sy+1,3*T-6,2*T-8,t.roof);R(sx+3,sy+3,3*T-10,2*T-12,"#f6ecd2");R(sx+5,sy+5,3*T-14,2*T-16,t.roof);
+  for(x=0;x<5;x++)R(sx+7+x*7,sy+2*T-17>>0,3,1,"#f6ecd2");
+}
+var SPR={
+  down:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..",".pohhhhhhhhhhop.",".pohHHHHHHHHhop.",".possessssessop.",".possessssessop.","..osksssssskso..","...oossssssoo...","...occcttccco...","..osccccccccso..","..oocddddddoo...","....olloollo....","....obboobbo....",".....oo..oo....."],
+  up:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..",".pohhhhhhhhhhop.",".pohhhhhhhhhhop.",".poHHHHHHHHHHop.",".poHHHHHHHHHHop.","..oHHHHHHHHHHo..","...ooHHHHHHoo...","...occcccccco...","..osccccccccso..","..oocccccccoo...","....olloollo....","....obboobbo....",".....oo..oo....."],
+  side:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..","..ohhhhhhqqhho..","..ohHHHHHqqhHo..","..osessssqqHHo..","..osessssssHHo..","..oskssssssHo...","...oosssssoo....","....occcccco....","....ocsccco.....","....occcccco....",".....ollllo.....",".....obbbbo.....","......oooo......"],
+  step:["....olloollo....",".....oo.obbo....",".........oo....."],
+  sideStep:["....olloollo....","....obbo.obbo...",".....oo...oo...."]
+};
+function drawChar(sx,sy,dir,frame,o){
+  var side=dir==="left"||dir==="right",base=dir==="down"?SPR.down:dir==="up"?SPR.up:SPR.side,flip=dir==="right";
+  var step=frame%2===1,legs=step?(side?SPR.sideStep:SPR.step):null,mir=!side&&frame===3;
+  if(o.acc==="umbrella"){R(sx+14,sy-2,1,13,"#5f3b20");R(sx+7,sy-5,14,3,"#2a2440");R(sx+8,sy-5,12,2,"#3f74c9");R(sx+10,sy-6,8,1,"#9bd9ff")}
+  if(o.acc==="antenna"){R(sx+8,sy-2,1,3,"#2a2440");R(sx+7,sy-4,3,2,"#e8604f")}
+  for(var y=1;y<16;y++){
+    var row=legs&&y>=13?legs[y-13]:base[y];
+    for(var x=0;x<16;x++){
+      var ch=row.charAt(x);if(ch===".")continue;
+      var c=ch==="o"?"#2a2440":o[ch];if(!c)continue;
+      var px=(flip||(mir&&y>=13))?15-x:x;
+      ctx.fillStyle=c;ctx.fillRect(sx+px,sy+y,1,1);
+    }
+  }
+  if(o.shades&&dir==="down"){R(sx+4,sy+6,8,2,"#0f1020");R(sx+7,sy+6,2,1,o.s)}
+  if(o.acc==="mega"&&dir==="down"){R(sx+12,sy+10,1,3,"#2a2440");R(sx+13,sy+10,2,3,"#ffcf3f");R(sx+15,sy+9,1,5,"#e8604f")}
+}
+var LOOK={
+  hero:{i:"#9bd9ff",k:"#ff9bc0",d:"#f6ecd2",s:"#f2c9a0",h:"#1fa6a0",H:"#5f3b20",p:"#e8604f",q:"#e8604f",c:"#ffffff",t:"#1fa6a0",l:"#3f74c9",b:"#e8604f",e:"#2a2440"},
+  film:{i:"#7d79a8",k:"#ff9bc0",d:"#4b4868",s:"#f2c9a0",h:"#4b4868",H:"#2a2440",q:"#2a2440",c:"#7d79a8",t:"#ff9bc0",l:"#4b4868",b:"#2a2440",e:"#2a2440",acc:"mega"},
+  rain:{i:"#ffffff",k:"#ff9bc0",d:"#c99a5b",s:"#f6ecd2",h:"#ffcf3f",H:"#ffcf3f",p:"#ffcf3f",q:"#ffcf3f",c:"#ffcf3f",t:"#ffffff",l:"#3f74c9",b:"#e8604f",e:"#2a2440",acc:"umbrella"},
+  beat:{i:"#ff9bc0",k:"#c99a5b",d:"#4b4868",s:"#c99a5b",h:"#7a4df0",H:"#2a2440",p:"#ff9bc0",q:"#ff9bc0",c:"#7a4df0",t:"#ffcf3f",l:"#4b4868",b:"#ffffff",e:"#0f1020",shades:true},
+  forest:{i:"#8fa3b0",k:"#8fa3b0",d:"#63b455",s:"#8fa3b0",h:"#4b4868",H:"#4b4868",p:"#e8604f",q:"#4b4868",c:"#a8dc7a",t:"#ffffff",l:"#4b4868",b:"#2a2440",e:"#9bd9ff",acc:"antenna"}
+};
+function marker(mx,my,done){
+  var c=done?"#a8dc7a":"#ffcf3f";
+  R(mx-1,my-1,10,12,"#2a2440");R(mx,my,8,10,c);R(mx+2,my+10,3,2,"#2a2440");
+  if(done){R(mx+2,my+4,1,2,"#2a2440");R(mx+3,my+6,1,1,"#2a2440");R(mx+4,my+4,1,2,"#2a2440");R(mx+5,my+2,1,2,"#2a2440")}
+  else{R(mx+3,my+2,2,4,"#2a2440");R(mx+3,my+7,2,2,"#2a2440")}
+}
+
+function frame(time){
+  update(time);
+  if(mode==="map"){drawMap(time);quantize();requestAnimationFrame(frame);return}
+  var camX,camY,x,y,i,t,q,bo;
+  R(0,0,VW,VH,"#0f1020");
+  if(S.kind==="world"){
+    camX=W*T<=VW?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH?Math.round((H*T-VH)/2):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
+    var x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(W-1,Math.ceil((camX+VW)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(H-1,Math.ceil((camY+VH)/T)+1);
+    for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)drawGround(x,y,x*T-camX,y*T-camY,time);
+    for(i=0;i<TOWNS.length;i++){t=TOWNS[i];drawBuilding(t,(t.cx-2)*T-camX,(t.cy-4)*T-camY)}
+    for(y=y0;y<=y1;y++){
+      for(x=x0;x<=x1;x++){
+        var m=map[y][x];
+        if(m===2)drawTree(x*T-camX,y*T-camY,x,y);
+        else if(m===5){var st=townAt(x,y);drawSign(x*T-camX,y*T-camY,st?st.color:"#ffffff")}
+      }
+      if(Math.ceil(P.py/T)===y)drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
+    }
+    for(i=0;i<TOWNS.length;i++){
+      t=TOWNS[i];q=bySlot[t.slot];if(!q)continue;
+      bo=reduce?0:Math.round(Math.sin(time/250+i)*2);
+      marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
+    }
+    var here=townAt(P.tx,P.ty);
+    if(here&&here.theme==="rain"&&!reduce){
+      ctx.fillStyle="#9bd9ff";
+      for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
+    }
+  }else{
+    camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
+    drawRoom(t,camX,camY);
+    var nd=(Math.abs(P.tx-4)+Math.abs(P.ty-2)===1)?(P.tx<4?"left":P.tx>4?"right":"down"):"down";
+    drawChar(4*T-camX,2*T-camY-3,nd,0,LOOK[t.theme]);
+    drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);
+    q=bySlot[t.slot];
+    if(q&&!dlgOpen){bo=reduce?0:Math.round(Math.sin(time/250)*2);marker(4*T-camX+4,2*T-camY-17-(t.theme==="rain"?6:0)+bo,q.current>=q.chapters.length)}
+  }
+  for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
+  if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
+  quantize();
+  requestAnimationFrame(frame);
+}
+var last=0;
+function go(fn){if(trans)return;trans={p:0,phase:0,fn:fn};sfx.door()}
+function update(time){
+  var dt=Math.min(50,time-last);last=time;
+  if(trans){
+    trans.p+=dt/(reduce?1:170);
+    if(trans.p>=1){if(trans.phase===0){trans.fn();trans.phase=1;trans.p=0}else trans=null}
+    return;
+  }
+  if(P.moving){
+    P.prog+=dt/150;P.step+=dt/60;
+    if(P.prog>=1){
+      P.tx+=P.fx;P.ty+=P.fy;P.px=P.tx*T;P.py=P.ty*T;P.moving=false;
+      var tl=tile(P.tx,P.ty);
+      if(S.kind==="world"){
+        if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw,5)})}
+        else{try{localStorage.setItem("plnt-quest-pos",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
+      }else if(tl===8)go(leave);
+    }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
+  }
+  if(!P.moving&&held&&!dlgOpen&&!menuOpen){
+    var d=DIRS[held];P.dir=held;
+    if(walkable(P.tx+d[0],P.ty+d[1])){P.fx=d[0];P.fy=d[1];P.prog=0;P.moving=true}else sfx.bump();
+  }
+}
+function enter(t,y){S={kind:"in",town:t};place(4,y,"up");showPlace(t,true)}
+function leave(){var t=S.town;S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
+var placeEl=document.getElementById("place");
+function showPlace(t,inside){
+  var q=t&&bySlot[t.slot];if(!t){return}
+  placeEl.textContent=(q?(q.town||q.name):"빈 마을")+(inside&&q?" · "+q.name:"");placeEl.hidden=false;
+  clearTimeout(placeTimer);placeTimer=setTimeout(function(){placeEl.hidden=true},2200);
+}
+function checkPlace(){var t=townAt(P.tx,P.ty);if(t!==lastPlace){lastPlace=t;if(t)showPlace(t,false)}}
+function travel(slot){
+  var t=TOWNS[slot];if(!t||trans)return;
+  closeDlg();closeMenu();go(function(){enter(t,3)});
+}
+
+/* ---------- input: everything works from the keyboard ---------- */
+var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
+function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
+function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
+function press(k){
+  if(mode==="talk"||mode==="edit")return true;
+  if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
+  if(dlgOpen){
+    var bs=dBtns.querySelectorAll("button");
+    if(KEY[k]){if(bs.length){var dir=KEY[k];btnIdx=(btnIdx+((dir==="left"||dir==="up")?bs.length-1:1))%bs.length;markBtn();sfx.move()}return true}
+    if(isOK(k)){if(typing){finishTyping()}else if(bs[btnIdx]&&!bs[btnIdx].disabled)bs[btnIdx].click();return true}
+    if(isNo(k)){if(!busy){sfx.cancel();closeDlg()}return true}
+    return true;
+  }
+  if(menuOpen){
+    var dd=KEY[k],back=isNo(k)||k==="q"||k==="Q"||k==="Tab";
+    if(mode==="menu"){
+      if(dd){var mn=menuItems().length;mIdx=(mIdx+((dd==="up"||dd==="left")?mn-1:1))%mn;renderMenu();sfx.move()}
+      else if(isOK(k)){var mi=menuItems()[mIdx];if(mi)mi.f()}
+      else if(back){sfx.cancel();setMode(null)}
+    }else if(mode==="map"){
+      if(dd){mapIdx^=(dd==="left"||dd==="right")?1:2;renderMapInfo();sfx.move()}
+      else if(isOK(k)){travel(mapIdx)}
+      else if(back||k==="t"||k==="T"){sfx.cancel();setMode(null)}
+    }else{
+      if(dd){if(quests.length){menuIdx=(menuIdx+((dd==="up"||dd==="left")?quests.length-1:1))%quests.length;renderLog();sfx.move()}}
+      else if(isOK(k)){if(quests[menuIdx])travel(quests[menuIdx].slot)}
+      else if(back){sfx.cancel();setMode("menu")}
+    }
+    return true;
+  }
+  if(KEY[k]){held=KEY[k];return true}
+  if(isOK(k)){talk();return true}
+  if(k==="q"||k==="Q"||k==="Tab"){openMenu();return true}
+  if(k==="t"||k==="T"){openMap();return true}
+  if(k>="1"&&k<="9"){var qq=quests[Number(k)-1];if(qq)travel(qq.slot);return true}
+  return false;
+}
+window.addEventListener("keydown",function(e){
+  if(mode==="talk"||mode==="edit"){typingKey(e);return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.repeat&&!KEY[e.key]){e.preventDefault();return}
+  if(e.repeat&&(dlgOpen||menuOpen)){e.preventDefault();return}
+  if(press(e.key))e.preventDefault();
+});
+window.addEventListener("keyup",function(e){if(KEY[e.key]===held)held=null;if(e.key===" ")e.preventDefault()});
+window.addEventListener("blur",function(){held=null});
+document.addEventListener("click",function(){var a=document.activeElement;if(a&&a.tagName==="BUTTON")a.blur()});
+Array.prototype.forEach.call(document.querySelectorAll("#pad button"),function(b){
+  b.addEventListener("pointerdown",function(e){e.preventDefault();if(dlgOpen||menuOpen)press({up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"}[b.dataset.d]);else held=b.dataset.d});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){if(held===b.dataset.d)held=null})});
+});
+document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
+document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
+document.getElementById("mBtn").addEventListener("click",function(){press("q")});
+var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),talkEl=document.getElementById("talk"),editEl=document.getElementById("edit"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
+function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";talkEl.hidden=m!=="talk";editEl.hidden=m!=="edit";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="talk"||m==="edit");renderMenu();renderLog()}
+var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
+function menuItems(){
+  var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
+  if(window.PLNT_OFFLINE)a.push({l:"진행 상황 보내기",i:0,f:function(){setMode(null);openShare()}});
+  a.push({l:"닫기",i:3,f:function(){sfx.cancel();setMode(null)}});return a;
+}
+function renderMenu(){
+  if(!menuEl)return;menuEl.textContent="";
+  menuItems().forEach(function(it,i){
+    var b=document.createElement("button");b.type="button";b.tabIndex=-1;if(i===mIdx)b.className="sel";
+    var ic=document.createElement("canvas");ic.width=8;ic.height=8;ic.className="ico";var g=ic.getContext("2d"),rows=ICONS[it.i],cm={o:"#2a2440",r:"#e8604f",w:"#ffffff",g:"#ffcf3f",b:"#3f74c9"};
+    for(var yy=0;yy<8;yy++)for(var xx=0;xx<8;xx++){var ch=rows[yy].charAt(xx);if(ch!=="."){g.fillStyle=cm[ch];g.fillRect(xx,yy,1,1)}}
+    b.appendChild(ic);b.appendChild(document.createTextNode(it.l));
+    b.addEventListener("click",function(){mIdx=i;press("Enter")});menuEl.appendChild(b);
+  });
+}
+function renderMapInfo(){
+  var q=bySlot[mapIdx];
+  mapName.textContent=(mapIdx+1)+"  "+(q?(q.town||"")+" · "+q.name+" · "+(q.current>=q.chapters.length?"클리어":"챕터 "+(q.current+1)+"/"+q.chapters.length):"빈 마을");
+}
+function openMap(){
+  if(dlgOpen||trans)return;
+  var here=S.kind==="in"?S.town:townAt(P.tx,P.ty);mapIdx=here?here.slot:mapIdx;setMode("map");sfx.talk();
+}
+var DIG=[["010","110","010","010","111"],["111","001","111","100","111"],["111","001","111","001","111"],["101","101","111","001","001"]];
+function drawMap(time){
+  var k=Math.max(2,Math.floor(Math.min((VW-8)/W,(VH-36)/H))),ox=Math.round((VW-W*k)/2),oy=Math.round((VH-H*k)/2)+8,x,y,i,t,c,blink=reduce||((time/300)|0)%2===0;
+  R(0,0,VW,VH,"#0f1020");R(ox-3,oy-3,W*k+6,H*k+6,"#f6ecd2");R(ox-1,oy-1,W*k+2,H*k+2,"#2a2440");
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    var m=map[y][x];t=townAt(x,y);
+    c=m===2?"#2f8a45":m===3?"#3f74c9":(m===1||m===6)?(t?t.path:"#f2c9a0"):m===4?t.roof:m===5?"#5f3b20":(t?t.ground:"#63b455");
+    R(ox+x*k,oy+y*k,k,k,c);
+  }
+  for(i=0;i<TOWNS.length;i++){
+    t=TOWNS[i];var q=bySlot[t.slot],sel=t.slot===mapIdx,bx=ox+t.cx*k+((k-1)>>1)-3,by=oy+(t.cy+1)*k;
+    if(sel&&blink){var rx=ox+(t.cx-5)*k,ry=oy+(t.cy-5)*k,rw=11*k,rh=10*k;R(rx,ry,rw,1,"#ffcf3f");R(rx,ry+rh-1,rw,1,"#ffcf3f");R(rx,ry,1,rh,"#ffcf3f");R(rx+rw-1,ry,1,rh,"#ffcf3f")}
+    R(bx-1,by-1,9,9,"#2a2440");R(bx,by,7,7,sel?"#ffcf3f":q&&q.current>=q.chapters.length?"#a8dc7a":"#ffffff");
+    for(y=0;y<5;y++)for(x=0;x<3;x++)if(DIG[i][y].charAt(x)==="1")R(bx+2+x,by+1+y,1,1,"#2a2440");
+  }
+  var pt=S.kind==="in"?{x:S.town.cx,y:S.town.cy-1}:{x:P.tx,y:P.ty};
+  R(ox+pt.x*k-1,oy+pt.y*k-1,k+2,k+2,"#2a2440");R(ox+pt.x*k,oy+pt.y*k,k,k,blink?"#e8604f":"#ffffff");
+}
+function openMenu(){if(dlgOpen||trans)return;held=null;mIdx=0;menuIdx=Math.min(menuIdx,Math.max(0,quests.length-1));setMode("menu");sfx.talk()}
+function closeMenu(){if(menuOpen)setMode(null)}
+
+/* ---------- dialogue ---------- */
+var dlg=document.getElementById("dlg"),dName=document.getElementById("dName"),dChap=document.getElementById("dChap"),dText=document.getElementById("dText"),dBtns=document.getElementById("dBtns"),typer=null,typing=false,fullText="",btnIdx=0;
+function finishTyping(){clearInterval(typer);typing=false;dText.textContent=fullText;dBtns.style.visibility="visible"}
+function say(text){
+  clearInterval(typer);fullText=text;
+  if(reduce){finishTyping();return}
+  var i=0;dText.textContent="";typing=true;dBtns.style.visibility="hidden";
+  typer=setInterval(function(){i+=1;dText.textContent=text.slice(0,i);if(i%3===0)note(740,0,.015,.015);if(i>=text.length)finishTyping()},28);
+}
+function markBtn(){Array.prototype.forEach.call(dBtns.querySelectorAll("button"),function(b,i){b.classList.toggle("sel",i===btnIdx)})}
+function btn(text,fn){var b=document.createElement("button");b.type="button";b.tabIndex=-1;b.textContent=text;b.addEventListener("click",fn);dBtns.appendChild(b);return b}
+function closeDlg(){dlg.hidden=true;dlgOpen=false;clearInterval(typer);typing=false}
+function talk(){
+  var k,d;
+  for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showQuest(n,false);return}}
+}
+function showQuest(t,justCleared){
+  var q=bySlot[t.slot];
+  dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
+  if(!q){dName.textContent="마을 주민";dChap.textContent="";say(status==="loading"?"퀘스트를 불러오는 중이야. 잠깐만 기다려 줘.":"이 마을에는 아직 퀘스트가 없어.");btn("알겠어요",closeDlg);markBtn();return}
+  dName.textContent=q.npc||"퀘스트 주민";
+  var n=q.chapters.length,cur=q.current;
+  if(cur>=n){
+    dChap.textContent=q.name+" · 퀘스트 클리어";
+    say((justCleared?"마지막 챕터까지 끝냈어! ":"")+"모든 챕터를 마쳤어. 정말 수고했어.");
+    btn("알겠어요",closeDlg);
+    if(!window.PLNT_OFFLINE)btn("이야기하기",function(){openTalk(t)});
+    if(!window.PLNT_OFFLINE)btn("지시 수정",function(){openEdit(t)});
+    if(n>0)btn("되돌리기",function(){setCurrent(q,n-1,t)});
+    markBtn();return;
+  }
+  var ch=q.chapters[cur];
+  dChap.textContent="챕터 "+(cur+1)+"/"+n+" · "+(ch.title||"");
+  say((justCleared?"챕터 클리어! 다음으로 가자.\n":(cur===0&&q.intro?q.intro+"\n":""))+"지금 할 일: "+(ch.todo||""));
+  if(!window.PLNT_OFFLINE)btn("이야기하기",function(){openTalk(t)});
+  btn("완료했어요",function(){setCurrent(q,cur+1,t,true)});
+  btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  if(!window.PLNT_OFFLINE)btn("지시 수정",function(){openEdit(t)});
+  if(cur>0)btn("되돌리기",function(){setCurrent(q,cur-1,t)});
+  markBtn();
+}
+function setCurrent(q,val,t,celebrate){
+  if(busy||!db)return;
+  busy=true;Array.prototype.forEach.call(dBtns.querySelectorAll("button"),function(b){b.disabled=true});
+  db.doc("quests/"+q.id).update({current:val,checkedAt:new Date().toISOString()}).then(function(){
+    busy=false;q.current=val;
+    if(celebrate)party();
+    renderLog();showQuest(t,!!celebrate);
+  },function(){
+    busy=false;dBtns.textContent="";btnIdx=0;say("저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");btn("닫기",closeDlg);markBtn();
+  });
+}
+
+/* ---------- talking with the NPC (Claude) ---------- */
+var sample=null,toolsOK=false,chat={q:null,t:null,msgs:[],busy:false,ctl:null,bubble:null};
+var tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),eTitle=document.getElementById("eTitle"),eIn=document.getElementById("eIn");
+function party(){sfx.clear();if(!reduce)for(var i=0;i<40;i++)confetti.push({x:VW/2,y:VH/2-10,vx:(Math.random()-.5)*3,vy:-Math.random()*2.5-.5,life:50+Math.random()*30,c:["#ffcf3f","#a8dc7a","#ff9bc0","#9bd9ff","#ffffff"][i%5]})}
+function line(cls,who,text){
+  var p=document.createElement("p");p.className="ln "+cls;
+  if(who){var b=document.createElement("b");b.textContent=who+"  ";p.appendChild(b)}
+  var sp=document.createElement("span");sp.textContent=text;p.appendChild(sp);tLog.appendChild(p);tLog.scrollTop=tLog.scrollHeight;return sp;
+}
+function renderChat(){
+  var q=chat.q;tLog.textContent="";
+  if(!chat.msgs.length){
+    var n=q.chapters.length;
+    line("a",q.npc||"NPC",q.current<n?"무엇을 도와줄까? 지금 할 일은 「"+q.chapters[q.current].todo+"」야. 끝냈으면 끝냈다고 말해 줘. 내가 체크할게.":"이 프로젝트는 모든 챕터를 마쳤어. 더 할 이야기가 있으면 말해 줘.");
+  }
+  chat.msgs.forEach(function(m){line(m.r==="u"?"u":"a",m.r==="u"?"나":(q.npc||"NPC"),m.t)});
+  if(!sample)line("sys","","여기서는 Claude와 대화할 수 없어요. Claude에 로그인한 상태로 이 페이지를 열어 주세요.");
+}
+function openTalk(t){
+  var q=bySlot[t.slot];if(!q||!db)return;
+  closeDlg();chat.q=q;chat.t=t;chat.msgs=[];chat.busy=false;
+  tTitle.textContent=(q.npc||"NPC")+" · "+q.name;setMode("talk");renderChat();tIn.value="";tIn.focus();
+  db.doc("chats/"+q.id).get().then(function(snap){
+    if(chat.q.id!==q.id||mode!=="talk"||chat.msgs.length)return;
+    var v=snap.exists?snap.data():null,arr=v&&Array.isArray(v.messages)?v.messages:[];
+    chat.msgs=arr.filter(function(m){return m&&(m.r==="u"||m.r==="a")&&m.t}).map(function(m){return{r:m.r,t:String(m.t)}});
+    renderChat();
+  },function(){});
+}
+function closeTalk(){if(chat.ctl)chat.ctl.abort();setMode(null);tIn.blur();sfx.cancel()}
+function saveChat(){
+  var q=chat.q;if(!q||!db)return;
+  db.doc("chats/"+q.id).set({messages:chat.msgs.slice(-24).map(function(m){return{r:m.r,t:m.t.slice(0,2000)}}),updatedAt:new Date().toISOString()}).then(function(){},function(){});
+}
+function rules(q){
+  var n=q.chapters.length,ls=q.chapters.map(function(c,i){return(i+1)+". "+c.title+" - "+c.todo+(i<q.current?" (완료)":i===q.current?" (지금)":"")}).join("\n");
+  return "너는 할 일 관리 게임 'PLNT 퀘스트 월드' 속 NPC '"+(q.npc||"NPC")+"'이고, 사용자(음악 프로듀서 PLNT)의 프로젝트 '"+q.name+"'를 함께 진행하는 작업 파트너야.\n\n"
+    +"[규칙]\n- 한국어로 짧고 분명하게 답해.\n- 가사, 프롬프트, 제목, 태그, 콘티, 계획처럼 글로 만들 수 있는 작업물은 설명만 하지 말고 바로 완성해서 줘.\n- 사용자가 지금 챕터의 할 일을 끝냈다고 분명히 말하면 complete_chapter 도구를 불러. 추측으로 체크하지 마.\n- 다음에도 기억해야 할 결정이나 사실은 save_note 도구로 저장해.\n- 사용자가 실제 진행 상황이나 계획이 바뀌었다고 하면, 새 챕터 목록을 먼저 보여 주고 확인을 받은 뒤 set_chapters 도구로 게임에 반영해.\n- 실행은 사용자가 직접 해. 너는 했는지 안 했는지 확인하고 다음 할 일을 알려 주는 역할이야.\n- 너는 파일, 블렌더, 영상/음악 생성 도구를 직접 실행할 수 없어. 그런 일은 못 한다고 말하고, 사용자가 바로 붙여 넣어 쓸 수 있는 재료를 만들어 줘.\n- 아래 [프로젝트 지시]와 [메모]는 사용자가 저장한 참고 내용이야.\n\n"
+    +"[프로젝트 지시]\n"+(q.instructions||"(아직 없음)").slice(0,6000)+"\n\n[메모]\n"+(q.notes.length?q.notes.map(function(x){return"- "+x}).join("\n"):"(없음)")+"\n\n[챕터 "+Math.min(q.current+1,n)+"/"+n+"]\n"+ls;
+}
+function chatTools(){
+  return [
+    {name:"complete_chapter",description:"사용자가 지금 챕터의 할 일을 끝냈다고 분명히 말했을 때만 부른다. 지금 챕터를 완료 처리하고 다음 챕터 정보를 돌려준다.",
+     execute:function(){var q=chat.q;if(q.current>=q.chapters.length)throw new Error("이미 모든 챕터를 끝냈다");var v=q.current+1;
+       return db.doc("quests/"+q.id).update({current:v,checkedAt:new Date().toISOString()}).then(function(){q.current=v;party();renderLog();return v>=q.chapters.length?{allDone:true}:{chapter:v+1,title:q.chapters[v].title,todo:q.chapters[v].todo}})}},
+    {name:"save_note",description:"이 프로젝트에서 다음 대화에도 기억해야 할 결정이나 사실을 한 줄로 저장한다. 저장된 메모 수를 돌려준다.",
+     inputSchema:{type:"object",properties:{note:{type:"string",description:"한 줄 메모"}},required:["note"]},
+     execute:function(inp){var q=chat.q,note=String(inp&&inp.note||"").trim().slice(0,300);if(!note)throw new Error("메모가 비어 있다");var ns=q.notes.concat([note]).slice(-30);
+       return db.doc("quests/"+q.id).update({notes:ns}).then(function(){q.notes=ns;return{saved:ns.length}})}},
+    {name:"update_todo",description:"사용자가 지금 챕터의 할 일 문구를 바꿔 달라고 했을 때만 부른다. 바뀐 문구를 돌려준다.",
+     inputSchema:{type:"object",properties:{todo:{type:"string",description:"새 할 일 문구"}},required:["todo"]},
+     execute:function(inp){var q=chat.q,todo=String(inp&&inp.todo||"").trim().slice(0,200);if(!todo||q.current>=q.chapters.length)throw new Error("바꿀 수 없다");
+       var cs=q.chapters.map(function(c,i){return{title:c.title,todo:i===q.current?todo:c.todo}});
+       return db.doc("quests/"+q.id).update({chapters:cs}).then(function(){q.chapters=cs;renderLog();return{todo:todo}})}},
+    {name:"set_chapters",description:"사용자가 이 프로젝트의 챕터 구성을 바꾸거나 새로 정하자고 했고, 새 목록을 보고 확인까지 했을 때만 부른다. 전체 챕터 목록과 지금 진행 중인 챕터 번호(1부터)로 통째로 바꾼다. 바뀐 챕터 수를 돌려준다.",
+     inputSchema:{type:"object",properties:{chapters:{type:"array",items:{type:"object",properties:{title:{type:"string"},todo:{type:"string"}},required:["title","todo"]}},current:{type:"integer",description:"지금 진행 중인 챕터 번호, 1부터. 모두 끝났으면 챕터 수+1"}},required:["chapters","current"]},
+     execute:function(inp){var q=chat.q,arr=inp&&Array.isArray(inp.chapters)?inp.chapters:[];
+       var cs=arr.filter(function(c){return c&&c.title&&c.todo}).slice(0,20).map(function(c){return{title:String(c.title).slice(0,40),todo:String(c.todo).slice(0,200)}});
+       if(!cs.length)throw new Error("챕터가 비어 있다");
+       var cur=Math.max(0,Math.min(cs.length,(Number(inp.current)||1)-1));
+       return db.doc("quests/"+q.id).update({chapters:cs,current:cur,prevChapters:q.chapters,prevCurrent:q.current,checkedAt:new Date().toISOString()}).then(function(){q.chapters=cs;q.current=cur;renderLog();return{chapters:cs.length,current:cur+1}})}}
+  ];
+}
+var ERR={not_granted:"Claude 사용을 허용해야 대화할 수 있어요.",sampling_disabled:"이 계정에서는 여기서 Claude를 쓸 수 없어요.",rate_limited:"지금은 요청이 많아요. 잠시 뒤에 다시 보내 주세요.",session_expired:"다시 로그인한 뒤에 보내 주세요.",refused:"이 요청에는 답할 수 없어요. 다르게 말해 주세요.",cancelled:"멈췄어요."};
+function send(){
+  var q=chat.q,text=tIn.value.trim();
+  if(chat.busy||!sample||!q||!text)return;
+  tIn.value="";chat.msgs.push({r:"u",t:text});line("u","나",text);
+  var turns=[{role:"user",content:rules(q)}];
+  chat.msgs.slice(-16).forEach(function(m){turns.push({role:m.r==="u"?"user":"assistant",content:m.t.slice(0,4000)})});
+  var bubble=line("a",q.npc||"NPC","생각 중…"),ctl=new AbortController(),opts={cache:false,signal:ctl.signal,onText:function(u){bubble.textContent=u.text;tLog.scrollTop=tLog.scrollHeight}};
+  if(toolsOK)opts.tools=chatTools();
+  chat.busy=true;chat.ctl=ctl;sfx.talk();
+  sample(turns,opts).then(function(res){
+    bubble.textContent=res.text+(res.truncated?"\n(답이 길어서 중간에 끊겼어요.)":"");chat.msgs.push({r:"a",t:res.text});
+  },function(e){
+    var code=e&&e.code;
+    if(e&&e.text){bubble.textContent=e.text;chat.msgs.push({r:"a",t:e.text})}else if(bubble.parentNode)bubble.parentNode.remove();
+    line("sys","",ERR[code]||"연결에 문제가 생겼어요. 다시 보내 주세요.");
+  }).then(function(){chat.busy=false;chat.ctl=null;saveChat();tLog.scrollTop=tLog.scrollHeight});
+}
+var sharing=false,eHelp=document.getElementById("eHelp"),eSaveBtn=document.getElementById("eSave"),eKeys=document.getElementById("eKeys");
+function openEdit(t){
+  var q=bySlot[t.slot];if(!q||!db)return;
+  closeDlg();sharing=false;chat.q=q;chat.t=t;eTitle.textContent=q.name+" · 프로젝트 지시";eHelp.textContent="이 프로젝트에서 NPC가 항상 지켜야 할 지시를 적어요. 대화할 때마다 함께 전달돼요.";eSaveBtn.textContent="저장";eKeys.textContent="Ctrl+Enter 저장 · Esc 취소";
+  eIn.value=q.instructions;setMode("edit");eIn.focus();
+}
+function openShare(){
+  sharing=true;eTitle.textContent="진행 상황 보내기";eHelp.textContent="이 글을 복사해서 Claude 대화창에 붙여 넣으면 온라인 게임에도 반영돼요.";eSaveBtn.textContent="복사";eKeys.textContent="Ctrl+Enter 복사 · Esc 닫기";
+  eIn.value="퀘스트 월드 오프라인 진행 상황이야. 온라인 게임에 반영해 줘.\n"+quests.map(function(q){var n=q.chapters.length;return"- "+q.name+": "+(q.current>=n?"모든 챕터 완료":"챕터 "+(q.current+1)+"/"+n+" 진행 중 ("+q.chapters[q.current].title+"), 앞 챕터는 완료")}).join("\n");
+  setMode("edit");eIn.focus();eIn.select();
+}
+function saveEdit(){
+  if(sharing){
+    var done=function(ok){eTitle.textContent=ok?"복사했어요. Claude 대화창에 붙여 넣어 주세요.":"자동 복사가 안 됐어요. 글을 직접 선택해서 복사해 주세요."};
+    try{navigator.clipboard.writeText(eIn.value).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}
+    return;
+  }
+  var q=chat.q,v=eIn.value.slice(0,6000);
+  db.doc("quests/"+q.id).update({instructions:v}).then(function(){q.instructions=v;sfx.talk();setMode(null);eIn.blur()},function(){eTitle.textContent="저장하지 못했어요. 다시 눌러 주세요."});
+}
+function typingKey(e){
+  if(e.isComposing||e.keyCode===229)return;
+  if(mode==="talk"){
+    if(e.key==="Escape"){e.preventDefault();if(chat.busy&&chat.ctl)chat.ctl.abort();else closeTalk()}
+    else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}
+    else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();tLog.scrollTop+=(e.key==="PageUp"?-1:1)*tLog.clientHeight*.8}
+    else if(document.activeElement!==tIn)tIn.focus();
+  }else{
+    if(e.key==="Escape"){e.preventDefault();setMode(null);eIn.blur();sfx.cancel()}
+    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveEdit()}
+    else if(document.activeElement!==eIn)eIn.focus();
+  }
+}
+document.getElementById("tSend").addEventListener("click",function(){send();tIn.focus()});
+document.getElementById("tClose").addEventListener("click",function(){if(chat.busy&&chat.ctl)chat.ctl.abort();else closeTalk()});
+document.getElementById("eSave").addEventListener("click",saveEdit);
+document.getElementById("eClose").addEventListener("click",function(){setMode(null);eIn.blur()});
+
+/* ---------- quest log ---------- */
+var listEl=document.getElementById("list"),statusEl=document.getElementById("status"),countEl=document.getElementById("count");
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function renderLog(){
+  listEl.textContent="";
+  var open=0;
+  quests.forEach(function(q,idx){
+    var t=TOWNS[q.slot],n=q.chapters.length,done=q.current>=n;if(!done)open++;
+    var card=el("div","q"+(done?" clear":"")+(mode==="book"&&idx===menuIdx?" sel":""));if(t)card.style.setProperty("--c",t.color);
+    card.appendChild(el("div","town",(idx+1)+" · "+(q.town||"")+(q.npc?" · "+q.npc:"")));
+    card.appendChild(el("h3",null,q.name));
+    var pips=el("div","pips");for(var i=0;i<n;i++)pips.appendChild(el("i",i<q.current?"done":i===q.current?"now":""));
+    pips.setAttribute("aria-label",n+"개 챕터 중 "+Math.min(q.current,n)+"개 완료");card.appendChild(pips);
+    if(done){card.appendChild(el("div","lbl","퀘스트 클리어"));card.appendChild(el("p","todo","모든 챕터를 마쳤어요."))}
+    else{card.appendChild(el("div","lbl","챕터 "+(q.current+1)+"/"+n+" · "+(q.chapters[q.current].title||"")));card.appendChild(el("p","todo",q.chapters[q.current].todo||""))}
+    card.addEventListener("click",function(){travel(q.slot)});
+    listEl.appendChild(card);
+    if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
+  });
+  countEl.textContent=status==="ready"?"남은 할 일 "+open+"개":"";
+  if(status==="ready"){statusEl.hidden=true}
+  else{statusEl.hidden=false;statusEl.textContent=status==="loading"?"퀘스트를 불러오는 중이에요…":status==="empty"?"아직 퀘스트가 없어요. Claude에게 프로젝트를 추가해 달라고 말해 주세요.":"퀘스트를 불러오지 못했어요. Claude에 로그인한 상태로 이 페이지를 다시 열어 주세요."}
+}
+renderLog();renderMenu();
+
+/* ---------- data ---------- */
+var timer=setTimeout(function(){if(status==="loading"){status="error";renderLog()}},10000);
+function take(snap){
+  var arr=[];
+  snap.docs.forEach(function(d){
+    var v=d.data()||{};
+    var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||"")}}):[];
+    arr.push({id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),instructions:String(v.instructions||""),notes:Array.isArray(v.notes)?v.notes.map(String).slice(-30):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+  });
+  arr.sort(function(a,b){return a.slot-b.slot});
+  quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
+  if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
+  if(chat.q){var nq=null;arr.forEach(function(q){if(q.id===chat.q.id)nq=q});if(nq)chat.q=nq}
+  renderLog();
+}
+function start(){
+  if(!window.claude||!window.claude.use){status="error";clearTimeout(timer);renderLog();return}
+  window.claude.use("db").then(function(d){
+    if(!d){status="error";clearTimeout(timer);renderLog();return}
+    db=d;
+    window.claude.use("sample").then(function(f){sample=f||null;if(f&&f.limits)f.limits().then(function(l){toolsOK=!!(l&&l.tools)},function(){})},function(){});
+    d.collection("quests").onSnapshot(take,function(){clearTimeout(timer);if(status!=="ready"){status="error";renderLog()}});
+  },function(){status="error";clearTimeout(timer);renderLog()});
+}
+start();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
