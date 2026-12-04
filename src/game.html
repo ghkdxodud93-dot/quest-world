@@ -120,6 +120,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln small{color:var(--line);font-size:.8em}
 .ln button.chip{display:inline-block;background:var(--ink-2);color:#fff;text-decoration:none;padding:.1em .6em;margin:.25em .4em 0 0;border:.1em solid var(--ink)}
 .ln button.chip:hover{background:var(--line)}
+.kb{outline:.18em solid var(--red)!important;outline-offset:.12em}
+#monHint{font-size:.5em;color:#cfc9b6;padding-top:.5em;text-align:center}
+@media (hover:none),(pointer:coarse){#monHint{display:none}}
 /* The in-game monitor: a chunky old screen that pops up over the conversation to show a picture, a video or a page. */
 #mon{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,16,32,.82);padding:.6em}
 #mon[hidden]{display:none}
@@ -176,6 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div id="monFoot"><i></i><i></i><i></i><span>PLNT-VISION</span></div>
     </div>
     <div id="monStand"></div>
+    <div id="monHint">Esc 닫기 · Enter 새 창으로 열기 · Space 재생/멈춤 · 방향키 움직이기</div>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -875,7 +879,7 @@ function openTalk(q,who,name){
   if(CHAT.access()==="ok"&&!matchMedia("(pointer:coarse)").matches)tIn.focus();
   CHAT.sync();
 }
-function closeTalk(){TK=null;tStream=null;setMode(null);tIn.blur();fitTalk()}
+function closeTalk(){TK=null;tStream=null;navIdx=-1;setMode(null);tIn.blur();fitTalk()}
 function clock(at){var d=new Date(at);if(isNaN(d))return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
 /* Pictures, video and sound from the private store are shown right in the conversation. Each one is fetched once and its element reused. */
 var mediaEls={};
@@ -912,7 +916,17 @@ function closeMon(){if(monEl.hidden)return false;monEl.hidden=true;monScreen.tex
 document.getElementById("monX").addEventListener("click",closeMon);
 document.getElementById("monOut").addEventListener("click",function(){if(monUrl)openLink(monUrl)});
 monEl.addEventListener("click",function(e){if(e.target===monEl)closeMon()});
-window.addEventListener("keydown",function(e){if(!monEl.hidden&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeMon()}},true);
+window.addEventListener("keydown",function(e){
+  if(monEl.hidden)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var k=e.key,av=monScreen.querySelector("video,audio");
+  if(k==="Escape"||k==="x"||k==="X"||k==="Backspace")closeMon();
+  else if(k==="Enter"){if(monUrl)openLink(monUrl)}
+  else if(k===" "){if(av){if(av.paused)av.play();else av.pause()}}
+  else if(k==="ArrowLeft"||k==="ArrowRight"){if(av)av.currentTime=Math.max(0,av.currentTime+(k==="ArrowLeft"?-5:5));else monScreen.scrollLeft+=k==="ArrowLeft"?-80:80}
+  else if(k==="ArrowUp"||k==="ArrowDown")monScreen.scrollTop+=k==="ArrowUp"?-80:80;
+},true);
 /* A web address in what a character says becomes something to look at or a button to open, never a wall of letters. */
 var urlEls={};
 function urlEl(url){
@@ -948,8 +962,9 @@ function renderTalk(jump){
   if(tFiles.length){var fp=el("p","ln sys","보낼 첨부 (보내기를 누르면 같이 가요)");tFiles.forEach(function(f){fp.appendChild(mediaEl(f.path,f.name))});tLog.appendChild(fp)}
   if(last)CHAT.markRead(TK.q.id,TK.who,last);
   var can=acc==="ok"&&!tBusy;tIn.disabled=acc!=="ok";tSendBtn.disabled=!can;tFileBtn.disabled=!can;
-  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":"Enter 보내기 · 캡처는 붙여넣기(⌘V) · 파일은 끌어다 놓기 · Esc 닫기";
+  tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":(navIdx>=0?"↑↓ 고르기 · Enter 누르기 · Esc 글쓰기로":"Enter 보내기 · ↑ 버튼 고르기 · ⌘V 캡처 붙이기 · PageUp/Down 넘기기 · Esc 닫기");
   if(stick)tLog.scrollTop=tLog.scrollHeight;
+  if(navIdx>=0)navMark();
 }
 function sendTalk(){
   if(!TK||tBusy||CHAT.access()!=="ok")return;
@@ -980,11 +995,42 @@ function askNow(){
     banner(e&&e.auth?"Claude 키가 맞지 않거나 쓸 수 없어요. 메뉴의 Claude 키 연결을 확인해 주세요.":e&&e.busy?"Claude가 지금 바빠요. 잠시 뒤 다시 보내 주세요.":"바로 답을 받지 못했어요. 보낸 말은 프로젝트에 전달돼요.");
   });
 }
+/* Keyboard only: from the typing box, Up (or Tab) steps onto the buttons and pictures in the conversation and the buttons below it. */
+var navIdx=-1;
+function navItems(){
+  var a=Array.prototype.slice.call(tLog.querySelectorAll("button,img,video,audio"));
+  if(!tFileBtn.disabled)a.push(tFileBtn);a.push(document.getElementById("tClose"));return a;
+}
+function navHint(){tKeys.textContent=tBusy?"파일을 올리는 중이에요…":matchMedia("(pointer:coarse)").matches?"":(navIdx>=0?"↑↓ 고르기 · Enter 누르기 · Esc 글쓰기로":"Enter 보내기 · ↑ 버튼 고르기 · ⌘V 캡처 붙이기 · PageUp/Down 넘기기 · Esc 닫기")}
+function navMark(scroll){
+  navHint();
+  var a=navItems();Array.prototype.forEach.call(talkEl.querySelectorAll(".kb"),function(x){x.classList.remove("kb")});
+  if(navIdx<0)return;
+  if(navIdx>=a.length)navIdx=a.length-1;
+  var it=a[navIdx];if(it){it.classList.add("kb");if(scroll&&it.scrollIntoView)it.scrollIntoView({block:"nearest"})}
+}
+function navOff(){navIdx=-1;navMark();if(!tIn.disabled)tIn.focus()}
+function navOn(){var a=navItems(),n=a.length-2;/* start on the newest thing in the conversation, or on the first button below it */
+  navIdx=n>0||(n===0&&a.length>1&&tLog.contains(a[0]))?Math.max(0,a.filter(function(x){return tLog.contains(x)}).length-1):0;tIn.blur();navMark(true);sfx.move()}
 function talkKey(e){
   if(e.isComposing||e.keyCode===229)return;
-  if(e.key==="Escape"){e.preventDefault();sfx.cancel();closeTalk()}
-  else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendTalk()}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var k=e.key;
+  if(k==="PageUp"||k==="PageDown"){e.preventDefault();tLog.scrollTop+=(k==="PageUp"?-1:1)*tLog.clientHeight*.8;return}
+  if(navIdx>=0){
+    var a=navItems(),it=a[navIdx];
+    if(k==="ArrowUp"||k==="ArrowLeft"){e.preventDefault();if(navIdx>0){navIdx--;navMark(true);sfx.move()}else tLog.scrollTop-=60}
+    else if(k==="ArrowDown"||k==="ArrowRight"){e.preventDefault();if(navIdx<a.length-1){navIdx++;navMark(true);sfx.move()}else navOff()}
+    else if(k==="Enter"||k===" "||k==="z"||k==="Z"){e.preventDefault();if(it){if(it.tagName==="VIDEO"||it.tagName==="AUDIO"){if(it.paused)it.play();else it.pause()}else it.click()}}
+    else if(k==="Escape"||k==="Tab"||k==="x"||k==="X"){e.preventDefault();sfx.cancel();navOff()}
+    else if(k.length===1){navOff()}
+    return;
+  }
+  if(k==="Escape"){e.preventDefault();sfx.cancel();closeTalk()}
+  else if(k==="Enter"&&!e.shiftKey){e.preventDefault();sendTalk()}
+  else if(k==="Tab"||(k==="ArrowUp"&&(tIn.value===""||(tIn.selectionStart===0&&tIn.selectionEnd===0)))){e.preventDefault();navOn()}
 }
+tIn.addEventListener("focus",function(){if(navIdx>=0){navIdx=-1;navMark()}});
 tSendBtn.addEventListener("click",sendTalk);
 document.getElementById("tClose").addEventListener("click",closeTalk);
 tFileBtn.addEventListener("click",function(){if(!tBusy)tPick.click()});
