@@ -102,8 +102,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #touch{display:none;position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;user-select:none;-webkit-user-select:none;pointer-events:none;font-size:14px;z-index:9}
 #touch button{pointer-events:auto;background:rgba(42,36,64,.82);color:#fff;border:2px solid var(--ink);touch-action:none}
 #touch button:active{background:var(--line)}
-#pad{display:grid;grid-template:repeat(3,48px)/repeat(3,48px)}
-#pad [data-d=up]{grid-area:1/2}#pad [data-d=left]{grid-area:2/1}#pad [data-d=right]{grid-area:2/3}#pad [data-d=down]{grid-area:3/2}
+#joy{pointer-events:auto;position:relative;width:132px;height:132px;border-radius:50%;background:rgba(42,36,64,.55);border:2px solid var(--ink);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(246,236,210,.9);border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--ink-2);will-change:transform}
 #ab{display:flex;gap:10px;align-items:flex-end}
 #aBtn,#bBtn{width:64px;height:64px;border-radius:50%}
 #aBtn{border-color:var(--gold)!important;color:var(--gold)!important;margin-bottom:22px}
@@ -193,12 +193,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="dBtns" class="box"></div>
   </div>
   <div id="touch">
-    <div id="pad" aria-label="이동 버튼">
-      <button type="button" tabindex="-1" data-d="up" aria-label="위로">▲</button>
-      <button type="button" tabindex="-1" data-d="left" aria-label="왼쪽으로">◀</button>
-      <button type="button" tabindex="-1" data-d="right" aria-label="오른쪽으로">▶</button>
-      <button type="button" tabindex="-1" data-d="down" aria-label="아래로">▼</button>
-    </div>
+    <div id="joy" aria-label="이동 스틱"><i id="knob"></i></div>
     <div id="ab">
       <button id="bBtn" type="button" tabindex="-1">취소</button>
       <button id="aBtn" type="button" tabindex="-1">선택</button>
@@ -642,6 +637,8 @@ function frame(time){
     }
     if(!drewMe)drawMe();
   }
+  camGX=camX;camGY=camY;
+  if(autoGoal&&(!reduce?((time/200)|0)%2===0:true)){var gx=autoGoal.x*T-camX,gy=autoGoal.y*T-camY;R(gx+1,gy+1,4,2,"#ffffff");R(gx+1,gy+1,2,4,"#ffffff");R(gx+11,gy+1,4,2,"#ffffff");R(gx+13,gy+1,2,4,"#ffffff");R(gx+1,gy+13,4,2,"#ffffff");R(gx+1,gy+11,2,4,"#ffffff");R(gx+11,gy+13,4,2,"#ffffff");R(gx+13,gy+11,2,4,"#ffffff")}
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
   drawMini(time);
@@ -668,13 +665,22 @@ function update(time){
       }else if(tl===8)go(leave);
     }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
   }
-  if(!P.moving&&held&&!dlgOpen&&!menuOpen){
-    var d=DIRS[held];P.dir=held;
-    if(walkable(P.tx+d[0],P.ty+d[1])){P.fx=d[0];P.fy=d[1];P.prog=0;P.moving=true}else sfx.bump();
+  if(!P.moving&&!dlgOpen&&!menuOpen){
+    var hd=held,planned=false;
+    if(hd){auto=[];autoGoal=null;autoThen=null}
+    else if(joy)hd=joyDir();
+    else if(auto.length){hd=auto.shift();planned=true}
+    else if(autoThen){var fn=autoThen;autoThen=null;autoGoal=null;fn()}
+    else if(autoGoal)autoGoal=null;
+    if(hd){
+      var d=DIRS[hd];P.dir=hd;
+      if(walkable(P.tx+d[0],P.ty+d[1])){P.fx=d[0];P.fy=d[1];P.prog=0;P.moving=true}
+      else{if(planned){auto=[];autoGoal=null;autoThen=null}else if(!joy)sfx.bump()}
+    }
   }
 }
-function enter(t,y){S={kind:"in",town:t};place(4,y,"up");showPlace(t,true)}
-function leave(){var t=S.town;S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
+function enter(t,y){auto=[];autoGoal=null;autoThen=null;S={kind:"in",town:t};place(4,y,"up");showPlace(t,true)}
+function leave(){auto=[];autoGoal=null;autoThen=null;var t=S.town;S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
 var placeEl=document.getElementById("place");
 function showPlace(t,inside){
   var q=t&&bySlot[t.slot];if(!t){return}
@@ -736,9 +742,75 @@ window.addEventListener("keydown",function(e){
 window.addEventListener("keyup",function(e){if(KEY[e.key]===held)held=null;if(e.key===" ")e.preventDefault()});
 window.addEventListener("blur",function(){held=null});
 document.addEventListener("click",function(){var a=document.activeElement;if(a&&a.tagName==="BUTTON")a.blur()});
-Array.prototype.forEach.call(document.querySelectorAll("#pad button"),function(b){
-  b.addEventListener("pointerdown",function(e){e.preventDefault();if(dlgOpen||menuOpen)press({up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"}[b.dataset.d]);else held=b.dataset.d});
-  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){if(held===b.dataset.d)held=null})});
+/* Thumb stick: any angle. The world is a grid, so a slanted push is walked as a staircase that follows the angle. */
+var joy=null,jax=0,jay=0,joyEl=document.getElementById("joy"),knob=document.getElementById("knob"),joyId=null,joyLast="";
+function joySet(e){
+  var r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=r.width/2-14;
+  if(len>max){dx*=max/len;dy*=max/len;len=max}
+  knob.style.transform="translate("+dx.toFixed(0)+"px,"+dy.toFixed(0)+"px)";
+  if(len<max*0.28){joy=null;joyLast="";return}
+  var nx=dx/len,ny=dy/len;if(Math.abs(nx)<0.33)nx=0;if(Math.abs(ny)<0.33)ny=0;
+  if(dlgOpen||menuOpen){
+    /* In boxes and menus the stick works as arrow keys: one move per push. */
+    joy=null;var dir=Math.abs(dx)>Math.abs(dy)?(dx<0?"ArrowLeft":"ArrowRight"):(dy<0?"ArrowUp":"ArrowDown");
+    if(dir!==joyLast){joyLast=dir;press(dir)}
+    return;
+  }
+  joy={x:nx,y:ny};auto=[];autoGoal=null;autoThen=null;
+}
+function joyEnd(){joy=null;joyId=null;joyLast="";jax=jay=0;knob.style.transform=""}
+joyEl.addEventListener("pointerdown",function(e){e.preventDefault();joyId=e.pointerId;try{joyEl.setPointerCapture(e.pointerId)}catch(x){}joySet(e)});
+joyEl.addEventListener("pointermove",function(e){if(e.pointerId===joyId)joySet(e)});
+["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){joyEl.addEventListener(ev,function(e){if(e.pointerId===joyId)joyEnd()})});
+function joyDir(){
+  if(!joy)return null;
+  var ax=Math.abs(joy.x),ay=Math.abs(joy.y),h=joy.x<0?"left":"right",v=joy.y<0?"up":"down",pick;
+  jax+=ax;jay+=ay;
+  if(jax>=jay){pick=h;jax-=ax+ay}else{pick=v;jay-=ax+ay}
+  var d=DIRS[pick];
+  if(!walkable(P.tx+d[0],P.ty+d[1])){var other=pick===h?v:h,o=DIRS[other];if((pick===h?ay:ax)>0&&walkable(P.tx+o[0],P.ty+o[1]))pick=other}
+  return pick;
+}
+/* Touch or click a spot and the hero walks there. Touch a person and the hero walks up to them first, then talks. */
+var auto=[],autoGoal=null,autoThen=null,camGX=0,camGY=0;
+function findPath(gx,gy){
+  var w=sw(),h=sh(),prev={},q=[[P.tx,P.ty]],k0=P.tx+","+P.ty,i=0,cur,k;prev[k0]=null;
+  while(i<q.length){
+    cur=q[i++];if(cur[0]===gx&&cur[1]===gy)break;
+    for(k in DIRS){var nx=cur[0]+DIRS[k][0],ny=cur[1]+DIRS[k][1],nk=nx+","+ny;
+      if(nx<0||ny<0||nx>=w||ny>=h||nk in prev||!walkable(nx,ny))continue;
+      /* doors and exits are only stepped on when they are the goal */
+      var tl=tile(nx,ny);if((tl===6||tl===8)&&!(nx===gx&&ny===gy))continue;
+      prev[nk]=[cur[0],cur[1],k];q.push([nx,ny])}
+  }
+  if(!((gx+","+gy) in prev))return null;
+  var out=[],at=gx+","+gy;while(prev[at]){out.unshift(prev[at][2]);at=prev[at][0]+","+prev[at][1]}
+  return out;
+}
+function walkTo(tx,ty){
+  if(dlgOpen||menuOpen||trans||mode)return;
+  if(tx<0||ty<0||tx>=sw()||ty>=sh())return;
+  var npc=S.kind==="world"?worldNpcs[tx+","+ty]:npcHere(tx,ty),best=null,bestDir=null,k,pth;
+  if(S.kind==="world"&&!npc&&map[ty][tx]===4){var tt=townAt(tx,ty);if(tt){for(var yy=tt.cy-4;yy<=tt.cy;yy++)for(var xx=tt.cx-3;xx<=tt.cx+3;xx++)if(map[yy]&&map[yy][xx]===6){tx=xx;ty=yy}}}
+  if(npc){
+    for(k in DIRS){var ax=tx-DIRS[k][0],ay=ty-DIRS[k][1];if(ax===P.tx&&ay===P.ty){best=[];bestDir=k;break}
+      if(!walkable(ax,ay))continue;pth=findPath(ax,ay);if(pth&&(!best||pth.length<best.length)){best=pth;bestDir=k}}
+    if(!best){sfx.bump();return}
+    auto=best;autoGoal={x:tx,y:ty};autoThen=function(){P.dir=bestDir;talk()};
+    if(!auto.length){var f=autoThen;autoThen=null;autoGoal=null;f()}
+    return;
+  }
+  if(!walkable(tx,ty)){sfx.bump();return}
+  pth=findPath(tx,ty);if(!pth){sfx.bump();return}
+  auto=pth;autoGoal={x:tx,y:ty};autoThen=null;if(pth.length)sfx.move();
+}
+window.PLNT_STATE=function(){return{where:S.kind,x:P.tx,y:P.ty,dir:P.dir,steps:auto.length,talking:dlgOpen}};
+var tapAt=null;
+cv.addEventListener("pointerdown",function(e){tapAt={x:e.clientX,y:e.clientY}});
+cv.addEventListener("pointerup",function(e){
+  if(!tapAt||Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)>12){tapAt=null;return}tapAt=null;
+  var r=cv.getBoundingClientRect(),sc=r.width/VW;
+  walkTo(Math.floor(((e.clientX-r.left)/sc+camGX)/T),Math.floor(((e.clientY-r.top)/sc+camGY)/T));
 });
 document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
 document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
