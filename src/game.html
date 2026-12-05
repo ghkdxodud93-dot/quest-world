@@ -272,11 +272,34 @@ function buildWorld(specs){
   }
 }
 buildWorld([null,null,null,null]);
-(function(){
-  var x,y;
-  for(y=0;y<IH;y++){imap[y]=[];for(x=0;x<IW;x++)imap[y][x]=(y===0||y===IH-1||x===0||x===IW-1)?7:10}
+/* Rooms. Every building has the same small office inside, except the OOTD town, which is a clothing shop (see drawShop). */
+var ROOM=null,ideco=[];
+var SHOP_MAP=[
+  "WWWWWWWWWWWWW",
+  "Wsshh.k.HHSSW",
+  "W...........W",
+  "Wr..u^u^u..RW",
+  "Wr..umnfu..RW",
+  "W...uuuuu...W",
+  "Wbb......cccW",
+  "Wbb.........W",
+  "Wpo.......gpW",
+  "WWWWWWxWWWWWW"];
+function isShop(t){var q=t&&bySlot[t.slot];return!!q&&(q.room==="shop"||q.id==="ootd")}
+function buildRoom(t){
+  var x,y;imap=[];ideco=[];
+  if(isShop(t)){
+    IW=SHOP_MAP[0].length;IH=SHOP_MAP.length;
+    for(y=0;y<IH;y++){imap[y]=[];ideco[y]=[];for(x=0;x<IW;x++){var c=SHOP_MAP[y][x];ideco[y][x]=c;imap[y][x]=c==="W"?7:c==="x"?8:(c==="."||c==="u")?10:9}}
+    ROOM={shop:true,entry:[6,8],spots:[[10,5],[3,2],[9,2],[3,7],[8,7],[5,7]]};
+    return;
+  }
+  IW=9;IH=7;
+  for(y=0;y<IH;y++){imap[y]=[];ideco[y]=[];for(x=0;x<IW;x++)imap[y][x]=(y===0||y===IH-1||x===0||x===IW-1)?7:10}
   imap[IH-1][4]=8;for(x=1;x<IW-1;x++)imap[1][x]=9;
-})();
+  ROOM={shop:false,entry:[4,5],spots:[[4,2],[2,2],[6,2],[1,4],[7,4],[2,5]]};
+}
+buildRoom(null);
 
 /* ---------- state ---------- */
 var quests=[],bySlot={},status="loading",db=null,busy=false;
@@ -288,8 +311,7 @@ function sw(){return S.kind==="world"?W:IW}
 function sh(){return S.kind==="world"?H:IH}
 function tile(x,y){return S.kind==="world"?map[y][x]:imap[y][x]}
 /* Inside each building stand the people doing the work (one per thread); the coordinator waits outside in the square. */
-var INSPOTS=[[4,2],[2,2],[6,2],[1,4],[7,4],[2,5]];
-function roomNpcs(t){var q=t&&bySlot[t.slot];return q?q.threads.slice(0,INSPOTS.length).map(function(th,i){return{town:t,thread:th,x:INSPOTS[i][0],y:INSPOTS[i][1],look:TLOOKS[(q.slot+i)%TLOOKS.length]}}):[]}
+function roomNpcs(t){var q=t&&bySlot[t.slot],sp=ROOM.spots;return q?q.threads.slice(0,sp.length).map(function(th,i){return{town:t,thread:th,x:sp[i][0],y:sp[i][1],look:TLOOKS[(q.slot+i)%TLOOKS.length]}}):[]}
 function npcHere(x,y){if(S.kind!=="in")return null;var a=roomNpcs(S.town);for(var i=0;i<a.length;i++)if(a[i].x===x&&a[i].y===y)return a[i];return null}
 function walkable(x,y){
   if(x<0||y<0||x>=sw()||y>=sh())return false;var t=tile(x,y);
@@ -474,6 +496,11 @@ function drawBuilding(t,sx,sy){
   R(sx+57,sy+38,16,4,o);R(sx+58,sy+39,14,2,"#5f3b20");R(sx+59,sy+37,2,2,"#ffcf3f");R(sx+63,sy+37,2,2,"#e8604f");R(sx+67,sy+37,2,2,"#ff9bc0");
   R(sx+14,sy+28,1,9,o);R(sx+64,sy+28,1,9,o);R(sx+10,sy+29,2,1,"#ffffff");R(sx+60,sy+29,2,1,"#ffffff");
   icon(t.theme,sx+32,sy+2,rf);
+  if(isShop(t)){
+    /* striped awning over the door and two little mannequins in the windows: this one is a clothing shop */
+    for(i=0;i<6;i++)R(sx+30+i*3,sy+24,3,4,i%2?"#ffffff":"#e8604f");R(sx+30,sy+28,18,1,o);
+    [sx+12,sx+62].forEach(function(mx,n){R(mx,sy+29,4,3,"#f6ecd2");R(mx+1,sy+32,2,1,o);R(mx-1,sy+33,6,4,n?"#ff9bc0":"#3f74c9");R(mx,sy+37,1,1,o);R(mx+3,sy+37,1,1,o)});
+  }
 }
 function furniture(t,x,sx,sy){
   var o="#2a2440",i;
@@ -500,6 +527,7 @@ function furniture(t,x,sx,sy){
   }
 }
 function drawRoom(t,camX,camY){
+  if(ROOM.shop){drawShop(t,camX,camY);return}
   var x,y,sx,sy,o="#2a2440";
   for(y=0;y<IH;y++)for(x=0;x<IW;x++){
     sx=x*T-camX;sy=y*T-camY;var m=imap[y][x];
@@ -519,6 +547,109 @@ function drawRoom(t,camX,camY){
   sx=3*T-camX+2;sy=3*T-camY+3;
   R(sx,sy,3*T-4,2*T-6,o);R(sx+1,sy+1,3*T-6,2*T-8,t.roof);R(sx+3,sy+3,3*T-10,2*T-12,"#f6ecd2");R(sx+5,sy+5,3*T-14,2*T-16,t.roof);
   for(x=0;x<5;x++)R(sx+7+x*7,sy+2*T-17>>0,3,1,"#f6ecd2");
+}
+/* ---------- the clothing shop (OOTD town) ---------- */
+var SHOP_MANNEQUINS=[{x:5,y:4,g:"male"},{x:7,y:4,g:"female"}];
+var SHOP_DEF={male:["#2a2440","#8fa3b0","#3f74c9","#c99a5b","#f6ecd2","#2f8a45"],female:["#ff9bc0","#f6ecd2","#2a2440","#9bd9ff","#e8604f","#c99a5b"]};
+function shopCols(g,slots){
+  var a=SHOP&&SHOP.racks(g)||[],c=a.filter(function(r){return!slots||slots.indexOf(r.slot)>=0}).map(function(r){return r.c});
+  return c.length?c:SHOP_DEF[g];
+}
+/* What a tile in the shop is for: "male"/"female" mannequin, "fit" (the wardrobe), or nothing. */
+function shopKind(x,y){
+  var c=ideco[y]&&ideco[y][x];if(!c)return null;
+  if(c==="m"||(c==="^"&&x===5))return{look:"male"};
+  if(c==="f"||(c==="^"&&x===7))return{look:"female"};
+  if(c==="n")return{look:"male"};
+  if(c==="k"||c==="b"||c==="g")return{fit:null};
+  if(c==="s"||c==="h"||c==="r"||c==="o")return{fit:"male"};
+  if(c==="S"||c==="H"||c==="R")return{fit:"female"};
+  return null;
+}
+function shopUse(x,y){
+  var u=shopKind(x,y);if(!u||!SHOP)return false;
+  if(u.look)SHOP.look(u.look);else SHOP.fit(u.fit);
+  return true;
+}
+function shopFloor(sx,sy,x,y){
+  R(sx,sy,T,T,"#f2c9a0");R(sx,sy+7,T,1,"#c99a5b");R(sx,sy+15,T,1,"#c99a5b");
+  R(sx+((x*5+y*3)%12)+2,sy,1,7,"#c99a5b");R(sx+((x*7+y*5)%12)+2,sy+8,1,7,"#c99a5b");
+}
+function onStage(x,y){var c=ideco[y]&&ideco[y][x];return c==="u"||c==="^"||c==="m"||c==="f"||c==="n"}
+function garment(gx,gy,len,col,o){R(gx-1,gy-1,5,len+2,o);R(gx,gy,3,len,col);R(gx,gy,3,1,"#ffffff");R(gx+1,gy-2,1,1,o)}
+var PXF={O:["111","101","101","101","111"],T:["111","010","010","010","010"],D:["110","101","101","101","110"]};
+function pxText(txt,x,y,c){for(var i=0;i<txt.length;i++){var g=PXF[txt[i]];if(!g)continue;for(var r=0;r<5;r++)for(var k=0;k<3;k++)if(g[r][k]==="1")R(x+i*4+k,y+r,1,1,c)}}
+function drawShop(t,camX,camY){
+  var x,y,sx,sy,o="#2a2440",i,c,mc=shopCols("male",["outer","jacket","top"]),fc=shopCols("female",["outer","jacket","top"]),mt=shopCols("male",["tee","top","bottom"]),ft=shopCols("female",["tee","top","bottom"]);
+  for(y=0;y<IH;y++)for(x=0;x<IW;x++){
+    sx=x*T-camX;sy=y*T-camY;if(sx<-2*T||sy<-2*T||sx>VW+T||sy>VH+2*T)continue;c=ideco[y][x];
+    if(c==="W"){
+      if(y===0){R(sx,sy,T,T,"#f6ecd2");R(sx+3,sy,2,T,"#f2c9a0");R(sx+11,sy,2,T,"#f2c9a0");R(sx,sy,T,3,t.roof);R(sx,sy+3,T,1,o);R(sx,sy+14,T,2,"#5f3b20");
+        if(x===2||x===10){R(sx+2,sy+5,12,8,o);R(sx+3,sy+6,10,6,"#9bd9ff");R(sx+8,sy+6,1,6,o);R(sx+4,sy+7,2,1,"#ffffff")}
+      }else R(sx,sy,T,T,o);
+      continue;
+    }
+    if(onStage(x,y)){
+      R(sx,sy,T,T,"#f6ecd2");R(sx+((x*3+y)%4)*4+1,sy+((x+y)%2)*8+3,1,1,"#ff9bc0");
+      if(!onStage(x,y-1)){R(sx,sy,T,1,"#ffcf3f")}
+      if(!onStage(x-1,y))R(sx,sy,1,T,"#ffcf3f");
+      if(!onStage(x+1,y))R(sx+15,sy,1,T,"#ffcf3f");
+      if(!onStage(x,y+1)){R(sx,sy+12,T,3,"#c99a5b");R(sx,sy+15,T,1,o)}
+    }else shopFloor(sx,sy,x,y);
+    if(c==="x"){R(sx,sy+2,16,13,o);R(sx+1,sy+3,14,11,"#e8604f");R(sx+3,sy+5,10,7,"#ffcf3f");R(sx+5,sy+7,6,3,"#e8604f")}
+  }
+  /* the shop sign over the back wall: OOTD in gold between two hangers */
+  sx=5*T-camX;sy=0-camY;
+  R(sx-1,sy+4,50,11,o);R(sx,sy+5,48,9,"#4b4868");pxText("OOTD",sx+17,sy+7,"#ffcf3f");
+  [sx+5,sx+38].forEach(function(hx){R(hx+2,sy+6,1,2,"#f6ecd2");R(hx+1,sy+8,3,1,"#f6ecd2");R(hx,sy+9,5,1,"#f6ecd2");R(hx-1,sy+10,7,1,"#f6ecd2")});
+  for(y=0;y<IH;y++)for(x=0;x<IW;x++){
+    c=ideco[y][x];sx=x*T-camX;sy=y*T-camY;if(sx<-3*T||sy<-3*T||sx>VW+T||sy>VH+2*T)continue;
+    var g=c===c.toUpperCase()?"female":"male",cl=g==="female"?fc:mc,tl=g==="female"?ft:mt;
+    if(c==="s"||c==="S"){
+      R(sx,sy-4,16,20,o);R(sx+1,sy-3,14,18,"#5f3b20");R(sx+1,sy+2,14,1,o);R(sx+1,sy+8,14,1,o);
+      for(i=0;i<6;i++){var col=tl[(i+x)%tl.length],bx=sx+2+(i%2)*7,by=sy-3+Math.floor(i/2)*6+1;R(bx,by+1,6,4,o);R(bx,by+1,6,3,col);R(bx,by+2,6,1,"#ffffff");R(bx+1,by+3,4,1,col)}
+    }else if(c==="h"||c==="H"){
+      R(sx,sy-3,16,1,"#8fa3b0");R(sx,sy-4,1,3,o);R(sx+15,sy-4,1,3,o);
+      for(i=0;i<4;i++)garment(sx+1+i*4,sy-1,i%2?12:10,cl[(i+x*2)%cl.length],o);
+      R(sx,sy+13,16,1,"#c99a5b");
+    }else if(c==="k"){
+      R(sx+2,sy-8,12,23,o);R(sx+3,sy-7,10,21,"#ffcf3f");R(sx+4,sy-6,8,19,"#9bd9ff");R(sx+5,sy-5,1,6,"#ffffff");R(sx+7,sy-5,1,3,"#ffffff");R(sx+4,sy+8,8,5,"#7d79a8");R(sx+3,sy+15,10,1,"#5f3b20");
+    }else if(c==="r"||c==="R"){
+      R(sx+1,sy-2,1,17,"#8fa3b0");R(sx+14,sy-2,1,17,"#8fa3b0");R(sx+1,sy-2,14,1,"#8fa3b0");
+      for(i=0;i<3;i++)garment(sx+3+i*4,sy,y===3?11:9,(y===3?cl:tl)[(i+y)%(y===3?cl:tl).length],o);
+      R(sx,sy+15,3,1,o);R(sx+13,sy+15,3,1,o);
+    }else if(c==="b"&&ideco[y][x-1]!=="b"&&ideco[y-1][x]!=="b"){
+      R(sx,sy-6,32,38,o);R(sx+1,sy-5,30,6,t.roof);R(sx+13,sy-4,1,2,"#ffffff");R(sx+12,sy-2,3,1,"#ffffff");R(sx+11,sy-1,5,1,"#ffffff");
+      R(sx+2,sy+1,28,29,"#e8604f");for(i=0;i<7;i++)R(sx+4+i*4,sy+1,1,29,i%2?"#ff9bc0":"#a14a3c");
+      R(sx+2,sy+1,6,29,"#4b4868");R(sx+3,sy+6,4,14,"#9bd9ff");R(sx+2,sy+30,28,2,"#5f3b20");
+    }else if(c==="c"){
+      var lc=ideco[y][x-1]!=="c",rc=ideco[y][x+1]!=="c";
+      R(sx,sy+1,16,15,o);R(sx+(lc?1:0),sy+2,16-(lc?1:0)-(rc?1:0),5,"#c99a5b");R(sx+(lc?1:0),sy+7,16-(lc?1:0)-(rc?1:0),8,"#5f3b20");R(sx,sy+7,16,1,o);
+      if(x===9){R(sx+3,sy-5,10,8,o);R(sx+4,sy-4,8,4,"#a8dc7a");R(sx+5,sy-3,3,1,"#2f8a45");R(sx+4,sy+1,8,1,"#4b4868")}
+      if(x===11){R(sx+4,sy-3,8,7,o);R(sx+5,sy-2,6,5,"#ff9bc0");R(sx+6,sy-5,4,1,o);R(sx+6,sy-4,1,2,o);R(sx+9,sy-4,1,2,o);R(sx+6,sy,4,1,"#ffffff")}
+      if(x===10){R(sx+3,sy-1,9,3,o);R(sx+4,sy,7,1,mt[0]);R(sx+4,sy-3,7,3,o);R(sx+5,sy-2,5,1,ft[0])}
+    }else if(c==="p"){
+      R(sx+4,sy+9,8,7,o);R(sx+5,sy+10,6,5,"#c99a5b");R(sx+5,sy+10,6,1,"#f2c9a0");
+      R(sx+2,sy-1,12,11,o);R(sx+3,sy,10,9,"#2f8a45");R(sx+4,sy,4,2,"#a8dc7a");R(sx+9,sy+4,3,2,"#63b455");R(sx+5,sy+5,2,2,"#63b455");
+    }else if(c==="o"){
+      R(sx+1,sy+7,14,6,o);R(sx+2,sy+8,12,4,"#c99a5b");R(sx+2,sy+13,1,3,o);R(sx+13,sy+13,1,3,o);
+      R(sx+2,sy+3,6,4,o);R(sx+3,sy+4,4,2,"#ffffff");R(sx+8,sy+3,6,4,o);R(sx+9,sy+4,4,2,"#5f3b20");
+    }else if(c==="g"){
+      R(sx+1,sy+7,14,4,o);R(sx+2,sy+8,12,2,"#f6ecd2");R(sx+7,sy+11,2,5,o);R(sx+4,sy+15,8,1,o);
+      R(sx+2,sy+1,7,6,o);R(sx+3,sy+2,5,4,"#e8604f");R(sx+4,sy,3,1,o);R(sx+9,sy+2,5,5,o);R(sx+10,sy+3,3,3,"#4b4868");
+    }else if(c==="n"){
+      R(sx+3,sy+1,10,12,o);R(sx+4,sy+2,8,9,"#2f8a45");R(sx+5,sy+4,6,1,"#f6ecd2");R(sx+5,sy+6,4,1,"#f6ecd2");R(sx+5,sy+8,5,1,"#ffcf3f");R(sx+4,sy+13,1,2,o);R(sx+11,sy+13,1,2,o);
+      if(!dlgOpen&&!menuOpen)tag("shopSign",sx+8,sy-22,"오늘의 OOTD","nm");
+    }
+  }
+}
+/* A mannequin wears today's outfit: a tiny picture made by the project every morning from the real wardrobe. */
+function drawMannequin(m,sx,sy){
+  var o="#2a2440",im=SHOP&&SHOP.sprite(m.g);
+  R(sx+2,sy+12,12,3,o);R(sx+3,sy+12,10,2,"#ffcf3f");R(sx+7,sy+10,2,3,"#8fa3b0");
+  if(im&&im.width){ctx.drawImage(im,Math.round(sx+8-im.width/2),sy+13-im.height)}
+  else{R(sx+4,sy-18,8,8,o);R(sx+5,sy-17,6,6,"#f6ecd2");R(sx+3,sy-10,10,11,o);R(sx+4,sy-9,8,9,"#f6ecd2");R(sx+5,sy+1,2,10,o);R(sx+9,sy+1,2,10,o)}
+  if(!dlgOpen&&!menuOpen)tag("mq"+m.g,sx+8,sy+19,m.g==="male"?"남자":"여자","nm");
 }
 var SPR={
   down:["................",".....oooooo.....","...oohiihhhoo...","..ohiihhhhhhho..",".pohhhhhhhhhhop.",".pohHHHHHHHHhop.",".possessssessop.",".possessssessop.","..osksssssskso..","...oossssssoo...","...occcttccco...","..osccccccccso..","..oocddddddoo...","....olloollo....","....obboobbo....",".....oo..oo....."],
@@ -696,14 +827,18 @@ function frame(time){
       for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
     }
   }else{
-    camX=Math.round((IW*T-VW)/2);camY=Math.round((IH*T-VH)/2);t=S.town;
+    var rw=IW*T,rh=IH*T;t=S.town;
+    camX=rw<=VW?Math.round((rw-VW)/2):Math.round(Math.max(0,Math.min(rw-VW,P.px+8-VW/2)));camY=rh<=VH?Math.round((rh-VH)/2):Math.round(Math.max(0,Math.min(rh-VH,P.py+8-VH/2)));
     drawRoom(t,camX,camY);
     var rn=roomNpcs(t),ri,drewMe=false;
+    if(ROOM.shop)SHOP_MANNEQUINS.forEach(function(m){rn.push({mq:m,x:m.x,y:m.y})});
     function drawMe(){drawChar(Math.round(P.px)-camX,Math.round(P.py)-camY-3,P.dir,P.moving?((P.step/2)|0)%4:0,LOOK.hero);drewMe=true}
     rn.sort(function(a2,b2){return a2.y-b2.y});
     for(ri=0;ri<rn.length;ri++){
-      var r=rn[ri],rb=r.thread.status==="working",rx=r.x*T-camX,ry=r.y*T-camY;
+      var r=rn[ri];
       if(!drewMe&&P.ty<r.y)drawMe();
+      if(r.mq){drawMannequin(r.mq,r.x*T-camX,r.y*T-camY);continue}
+      var rb=r.thread.status==="working",rx=r.x*T-camX,ry=r.y*T-camY;
       var rd=(Math.abs(P.tx-r.x)+Math.abs(P.ty-r.y)===1)?(P.tx<r.x?"left":P.tx>r.x?"right":P.ty<r.y?"up":"down"):"down";
       drawChar(rx,ry-3+(rb&&!reduce&&((time/300+r.x)|0)%2?1:0),rb?"down":rd,0,r.look);
       var rq=bySlot[t.slot],rnew=rq?unread(rq,r.thread.name):0;
@@ -753,7 +888,7 @@ function update(time){
       P.tx+=P.fx;P.ty+=P.fy;P.px=P.tx*T;P.py=P.ty*T;P.moving=false;
       var tl=tile(P.tx,P.ty);
       if(S.kind==="world"){
-        if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw,5)})}
+        if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw)})}
         else{try{localStorage.setItem("plnt-quest-pos",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
       }else if(tl===8)go(leave);
     }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
@@ -772,8 +907,8 @@ function update(time){
     }
   }
 }
-function enter(t,y){auto=[];autoGoal=null;autoThen=null;S={kind:"in",town:t};place(4,y,"up");showPlace(t,true)}
-function leave(){auto=[];autoGoal=null;autoThen=null;var t=S.town;S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
+function enter(t){auto=[];autoGoal=null;autoThen=null;buildRoom(t);S={kind:"in",town:t};place(ROOM.entry[0],ROOM.entry[1],"up");showPlace(t,true);if(ROOM.shop&&SHOP)SHOP.window(true)}
+function leave(){auto=[];autoGoal=null;autoThen=null;var t=S.town;if(SHOP)SHOP.window(false);S={kind:"world",town:null};place(t.cx,t.cy-1,"down");lastPlace=t}
 var placeEl=document.getElementById("place");
 function showPlace(t,inside){
   var q=t&&bySlot[t.slot];if(!t){return}
@@ -792,6 +927,7 @@ function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
 function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
 function press(k){
   if(bt)return true;
+  if(mode==="shop"){if(SHOP)SHOP.key(k);return true}
   if(mode==="edit"||mode==="talk")return true;
   if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
   if(dlgOpen){
@@ -884,7 +1020,7 @@ function findPath(gx,gy){
 function walkTo(tx,ty){
   if(dlgOpen||menuOpen||trans||mode)return;
   if(tx<0||ty<0||tx>=sw()||ty>=sh())return;
-  var npc=S.kind==="world"?worldNpcs[tx+","+ty]:npcHere(tx,ty),best=null,bestDir=null,k,pth;
+  var npc=S.kind==="world"?worldNpcs[tx+","+ty]:(npcHere(tx,ty)||(ROOM.shop&&shopKind(tx,ty))),best=null,bestDir=null,k,pth;
   if(S.kind==="world"&&!npc&&map[ty][tx]===4){var tt=townAt(tx,ty);if(tt){for(var yy=tt.cy-4;yy<=tt.cy;yy++)for(var xx=tt.cx-3;xx<=tt.cx+3;xx++)if(map[yy]&&map[yy][xx]===6){tx=xx;ty=yy}}}
   if(npc){
     for(k in DIRS){var ax=tx-DIRS[k][0],ay=ty-DIRS[k][1];if(ax===P.tx&&ay===P.ty){best=[];bestDir=k;break}
@@ -910,7 +1046,7 @@ document.getElementById("aBtn").addEventListener("click",function(){press("Enter
 document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
 document.getElementById("mBtn").addEventListener("click",function(){press("q")});
 var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),talkEl=document.getElementById("talk"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
-function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";talkEl.hidden=m!=="talk";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit"||m==="talk");renderMenu();renderLog()}
+function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";talkEl.hidden=m!=="talk";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit"||m==="talk"||m==="shop");renderMenu();renderLog()}
 var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
 function menuItems(){
   var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
@@ -972,6 +1108,13 @@ function closeDlg(){dlg.hidden=true;dlgOpen=false;clearInterval(typer);typing=fa
 function talk(){
   var k,d;
   for(k in DIRS){d=DIRS[k];var n=npcHere(P.tx+d[0],P.ty+d[1]);if(n){P.dir=k;sfx.talk();showThread(n);return}}
+  if(S.kind==="in"&&ROOM.shop){
+    /* face a shelf, a mannequin or the fitting room and press: the one in front first, then any next to you */
+    var ks=[P.dir].concat(Object.keys(DIRS).filter(function(x){return x!==P.dir}));
+    for(var ki=0;ki<ks.length;ki++){d=DIRS[ks[ki]];var px=P.tx+d[0],py=P.ty+d[1];
+      if(ideco[py]&&ideco[py][px]==="c"){var nn=npcHere(px+d[0],py+d[1]);if(nn){P.dir=ks[ki];sfx.talk();showThread(nn);return}}
+      if(shopUse(px,py)){P.dir=ks[ki];return}}
+  }
   if(S.kind==="world")for(k in DIRS){d=DIRS[k];var w=worldNpcs[(P.tx+d[0])+","+(P.ty+d[1])];if(w){P.dir=k;sfx.talk();showQuest(w.town,false);return}}
   if(S.kind==="in"&&!roomNpcs(S.town).length){sfx.talk();notice("여기엔 아직 아무도 없어. 프로젝트에 스레드가 생기면 담당자가 이 방에 들어와. 코디네이터는 밖 광장에 있어.")}
 }
@@ -1107,7 +1250,7 @@ document.getElementById("eSave").addEventListener("click",saveEdit);
 document.getElementById("eClose").addEventListener("click",function(){setMode(null);eIn.blur()});
 
 /* ---------- talking to a project: what you type goes to its coordinator or to one thread, and replies come back here ---------- */
-var CHAT=window.PLNT_CHAT||null,tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),tKeys=document.getElementById("tKeys"),tPick=document.getElementById("tPick"),tFileBtn=document.getElementById("tFile"),tSendBtn=document.getElementById("tSend"),TK=null,tFiles=[],tBusy=false;
+var CHAT=window.PLNT_CHAT||null,SHOP=window.PLNT_SHOP_INIT&&window.PLNT_SHOP_INIT({chat:CHAT,stage:stage,sfx:sfx,banner:function(t){banner(t)},openMon:function(a,b,c,d){openMon(a,b,c,d)},onOpen:function(){closeDlg();setMode("shop")},onClose:function(){if(mode==="shop")setMode(null)}}),tTitle=document.getElementById("tTitle"),tLog=document.getElementById("tLog"),tIn=document.getElementById("tIn"),tKeys=document.getElementById("tKeys"),tPick=document.getElementById("tPick"),tFileBtn=document.getElementById("tFile"),tSendBtn=document.getElementById("tSend"),TK=null,tFiles=[],tBusy=false;
 function chatOf(q,who){
   if(!CHAT)return[];
   var names={};q.threads.forEach(function(t){names[t.name]=1});
@@ -1412,7 +1555,7 @@ function take(snap){
   snap.docs.forEach(function(d){
     var v=d.data()||{};
     var chs=Array.isArray(v.chapters)?v.chapters.filter(function(c){return c&&typeof c==="object"}).map(function(c){return{title:String(c.title||""),todo:String(c.todo||""),links:cleanLinks(c.links,3)}}):[];
-    arr.push({activity:String(v.activity||""),status:v.status==="working"||v.status==="waiting"?v.status:"",threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
+    arr.push({activity:String(v.activity||""),status:v.status==="working"||v.status==="waiting"?v.status:"",threads:cleanThreads(v.threads),links:cleanLinks(v.links,6),id:d.id,slot:Number(v.slot),name:String(v.name||d.id),town:String(v.town||""),npc:String(v.npc||""),intro:String(v.intro||""),theme:String(v.theme||""),room:String(v.room||""),pokeTrigger:String(v.pokeTrigger||""),report:String(v.report||""),reportAt:String(v.reportAt||""),gameEvents:Array.isArray(v.gameEvents)?v.gameEvents.filter(function(e){return e&&typeof e==="object"}).slice(-10):[],chapters:chs,current:Math.max(0,Math.min(chs.length,Number(v.current)||0))});
   });
   arr.sort(function(a,b){return a.slot-b.slot});
   arr=arr.filter(function(q){return q.slot>=0&&q.slot<40&&q.slot===Math.floor(q.slot)});

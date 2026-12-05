@@ -5,6 +5,7 @@ import json, os
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, 'src', 'game.html'), encoding='utf-8').read()
 shim = open(os.path.join(here, 'src', 'shim.js'), encoding='utf-8').read()
+shop = open(os.path.join(here, 'src', 'shop.js'), encoding='utf-8').read()  # the OOTD town's clothing shop and fitting room
 seed = json.load(open(os.path.join(here, 'quests.json'), encoding='utf-8'))
 
 assert shim.count('__SEED__') == 1
@@ -21,6 +22,6 @@ out = src.replace('<title>PLNT 퀘스트 월드</title>', head, 1)
 
 key = '\n<script>\n(function(){\n"use strict";'
 assert out.count(key) == 1
-out = out.replace(key, '\n<script>\n' + shim + '</script>\n<script>\n(function(){\n"use strict";', 1)
+out = out.replace(key, '\n<script>\n' + shim + '</script>\n<script>\n' + shop + '</script>\n<script>\n(function(){\n"use strict";', 1)
 open(os.path.join(here, 'index.html'), 'w', encoding='utf-8').write(out)
 print('built index.html', len(out))

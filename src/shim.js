@@ -181,10 +181,10 @@ window.PLNT_OFFLINE=true;
     /* Results a project has put up to be shown inside the game: [{path,label,at}] */
     media:function(key){return(((ch.media[key]||{}).m)||[]).filter(function(x){return x&&/^files\/[^\s?#]+$/.test(String(x.path||""))&&String(x.path).indexOf("..")<0}).slice(-12).map(function(x){return{path:String(x.path),label:String(x.label||"").slice(0,60),at:String(x.at||"")}})},
     /* Fetches one file from the private store and hands back a local address the page can show. */
-    fileUrl:function(path){
-      if(fileCache[path])return fileCache[path];
+    fileUrl:function(path,fresh){
+      if(fileCache[path]&&!fresh)return fileCache[path];
       var h=hdr(token);h.Accept="application/vnd.github.raw";
-      return fileCache[path]=fetch(DAPI+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref=main",{headers:h}).then(function(r){if(!r.ok)throw{};return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete fileCache[path];throw e});
+      return fileCache[path]=fetch(DAPI+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref=main"+(fresh?"&t="+Date.now():""),fresh?{headers:h,cache:"no-store"}:{headers:h}).then(function(r){if(!r.ok)throw{};return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete fileCache[path];throw e});
     },
     readAt:function(key,who){return String(ch.read[key+"|"+(who||"")]||"")},
     markRead:function(key,who,at){var k=key+"|"+(who||"");if(at&&at>(ch.read[k]||"")){ch.read[k]=at;csave();cemit()}},
