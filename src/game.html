@@ -29,9 +29,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #place{position:absolute;left:.4em;top:.4em;max-width:60%;padding:.1em .6em;overflow-wrap:anywhere}
 #place[hidden]{display:none}
 #tags{position:absolute;left:0;top:0;pointer-events:none}
-#mini{position:absolute;left:8px;top:8px;width:132px;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--ink);outline:2px solid var(--paper);outline-offset:-4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none;z-index:2;opacity:.95}
-#mini[hidden]{display:none}
-@media (max-width:700px){#mini{width:96px}}
+#miniBox{position:absolute;left:8px;top:8px;width:150px;border:2px solid var(--ink);outline:2px solid var(--paper);outline-offset:-4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none;z-index:2;opacity:.96;line-height:0}
+#miniBox[hidden]{display:none}
+#mini{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+#miniNames span{position:absolute;transform:translateX(-50%);font-size:9px;line-height:11px;white-space:nowrap;color:#fff;background:rgba(15,16,32,.82);padding:0 3px;border-radius:2px}
+#miniNames span.here{background:var(--gold);color:var(--ink)}
+@media (max-width:700px){#miniBox{width:118px}#miniNames span{font-size:8px;line-height:10px;padding:0 2px}}
 .tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink-2);color:#fff;border:2px solid var(--ink);padding:0 .4em;font-size:.75em;line-height:1.4;white-space:nowrap;min-width:5.4em;text-align:left}
 #hud{position:absolute;right:.4em;top:.4em;display:flex;gap:.4em;align-items:flex-start}
 #hud span,#mBtn{background:var(--ink-2);color:#fff;border:.1em solid var(--ink);padding:.1em .5em}
@@ -42,7 +45,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <main id="stage">
   <canvas id="cv" aria-label="게임 화면"></canvas>
   <div id="tags" aria-hidden="true"></div>
-  <canvas id="mini" aria-hidden="true" hidden></canvas>
+  <div id="miniBox" aria-hidden="true" hidden><canvas id="mini"></canvas><div id="miniNames"></div></div>
   <div id="place" class="box" hidden></div>
   <div id="hud">
     <span id="count"></span>
@@ -154,6 +157,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ln audio{display:block;width:100%;margin:.3em 0}
 .ln button{background:none;border:0;padding:0;color:#3f74c9;text-decoration:underline}
 #tIn{min-height:3.4em;margin-top:.3em}
+.tag.nm{background:rgba(246,236,210,.92);color:var(--ink);min-width:0;text-align:center;font-size:.62em;line-height:1.45;padding:0 .4em;border:2px solid var(--ink);transform:translate(-50%,-55%)}
 .tag.new{background:var(--gold);color:var(--ink);min-width:0;text-align:center}
 #tIn,#eIn{font:inherit;font-size:.75em;line-height:1.5;color:var(--ink-2);background:#fff;border:.13em solid var(--ink-2);padding:.3em .5em;width:100%;resize:none;border-radius:0}
 #tIn:focus,#eIn:focus{outline:.13em solid var(--gold)}
@@ -387,10 +391,10 @@ resize();
 var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="로딩중.";
 function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
 /* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
-function tag(key,lx,ly,text){
+function tag(key,lx,ly,text,cls){
   if(dlgOpen||menuOpen||trans||bt||!monEl.hidden||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
   tagSeen[key]=1;var e=tagEls[key],tx=text||loadText;
-  if(!e){e=document.createElement("div");e.className=text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
+  if(!e){e=document.createElement("div");e.className=cls?"tag "+cls:text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
   var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
   if(e.style.left!==l)e.style.left=l;if(e.style.top!==t)e.style.top=t;
   if(e.textContent!==tx)e.textContent=tx;
@@ -598,11 +602,11 @@ function marker(mx,my,done){
 }
 
 /* Minimap in the top-left corner. It is its own small canvas (3 dots per tile, shown small) so buildings, doors, signs and every character can be told apart. */
-var miniEl=document.getElementById("mini"),miniG=miniEl.getContext("2d"),miniBase=document.createElement("canvas"),miniSig="",miniAt=0,MK=3;
+var miniBox=document.getElementById("miniBox"),miniNames=document.getElementById("miniNames"),miniHere=null,miniEl=document.getElementById("mini"),miniG=miniEl.getContext("2d"),miniBase=document.createElement("canvas"),miniSig="",miniAt=0,MK=3;
 function miniOn(){return S.kind==="world"&&!dlgOpen&&!menuOpen&&!trans&&mode===null}
 function drawMini(time){
-  var on=miniOn();if(miniEl.hidden===on)miniEl.hidden=!on;
-  var pl=on?(miniEl.offsetWidth+14)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
+  var on=miniOn();if(miniBox.hidden===on)miniBox.hidden=!on;
+  var pl=on?(miniBox.offsetWidth+14)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
   if(!on||time-miniAt<180)return;miniAt=time;
   var sig=townSig+"|"+W+"x"+H,x,y;
   if(sig!==miniSig){
@@ -621,6 +625,18 @@ function drawMini(time){
       g.fillStyle="#5f3b20";g.fillRect(t.cx*MK,by+2*MK+1,MK,2*MK-1);
     });
   }
+  var nameSig=sig+"|"+quests.map(function(q){return q.slot+q.name}).join(",");
+  if(miniNames.getAttribute("data-sig")!==nameSig){
+    miniNames.setAttribute("data-sig",nameSig);miniNames.textContent="";
+    TOWNS.forEach(function(t){var q=bySlot[t.slot];if(!q)return;
+      /* number = the key that takes me there; the name is the project's own, shortened */
+      var nm=String(q.name).replace(/^ashh\s*[-–]\s*/i,"");if(nm.length>8)nm=nm.slice(0,7)+"…";
+      var sp=document.createElement("span");sp.textContent=(t.slot+1)+" "+nm;sp.setAttribute("data-slot",t.slot);
+      sp.style.left=((t.cx+.5)/W*100)+"%";sp.style.top=((t.cy-.6)/H*100)+"%";miniNames.appendChild(sp)});
+    miniHere=null;
+  }
+  var hereSlot=lastPlace?lastPlace.slot:-1;
+  if(hereSlot!==miniHere){miniHere=hereSlot;Array.prototype.forEach.call(miniNames.children,function(c){c.classList.toggle("here",Number(c.getAttribute("data-slot"))===hereSlot)})}
   var g2=miniG,blink=reduce||((time/360)|0)%2===0;
   g2.drawImage(miniBase,0,0);
   function dot(tx,ty,c,big){var s2=big?MK+2:MK;g2.fillStyle="#0f1020";g2.fillRect(tx*MK-(big?1:0)-1,ty*MK-(big?1:0)-1,s2+2,s2+2);g2.fillStyle=c;g2.fillRect(tx*MK-(big?1:0),ty*MK-(big?1:0),s2,s2)}
@@ -637,7 +653,7 @@ function drawMini(time){
 function frame(time){
   update(time);
   tagSeen={};loadText="로딩중"+"...".slice(0,reduce?3:1+((time/450)|0)%3);
-  if(mode==="map"){miniEl.hidden=true;endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
+  if(mode==="map"){miniBox.hidden=true;endTags();drawMap(time);quantize();requestAnimationFrame(frame);return}
   var camX,camY,x,y,i,t,q,bo;
   R(0,0,VW,VH,"#0f1020");
   if(S.kind==="world"){
@@ -656,6 +672,7 @@ function frame(time){
           var busyN=wn.thread.status==="working";
           drawChar(x*T-camX,y*T-camY-3+(busyN&&!reduce&&((time/300+x)|0)%2?1:0),busyN?"down":wd,0,wn.look);
           var wq=bySlot[wn.town.slot],wnew=wq?unread(wq,wn.thread.name):0;
+          if(wn.thread.npc)tag("nm"+x+"_"+y,x*T-camX+8,y*T-camY+15,wn.thread.npc,"nm");
           if(busyN){drawWork(x*T-camX,y*T-camY-3,actOf(wn.thread.activity,wn.thread.name+" "+wn.thread.summary,wn.town.theme),time,x*7+y);tag("n"+x+"_"+y,x*T-camX+8,y*T-camY-18)}
           else if(wnew){tag("r"+x+"_"+y,x*T-camX+8,y*T-camY-16,"답장!")}
           else if(wn.thread.status==="waiting"){var wb=reduce?0:Math.round(Math.sin(time/250+x)*1.5),wx=x*T-camX+4,wy=y*T-camY-15+wb,wait=wn.thread.status==="waiting";
@@ -690,6 +707,7 @@ function frame(time){
       var rd=(Math.abs(P.tx-r.x)+Math.abs(P.ty-r.y)===1)?(P.tx<r.x?"left":P.tx>r.x?"right":P.ty<r.y?"up":"down"):"down";
       drawChar(rx,ry-3+(rb&&!reduce&&((time/300+r.x)|0)%2?1:0),rb?"down":rd,0,r.look);
       var rq=bySlot[t.slot],rnew=rq?unread(rq,r.thread.name):0;
+      if(!dlgOpen)tag("inn"+ri,rx+8,ry+15,r.thread.name,"nm");
       if(rb){drawWork(rx,ry-3,actOf(r.thread.activity,r.thread.name+" "+r.thread.summary,t.theme),time,r.x*7+r.y);if(!dlgOpen)tag("in"+ri,rx+8,ry-18)}
       else if(rnew){if(!dlgOpen)tag("inr"+ri,rx+8,ry-16,"답장!")}
       else if(r.thread.status==="waiting"){var rw=reduce?0:Math.round(Math.sin(time/250+r.x)*1.5),wx2=rx+4,wy2=ry-15+rw;R(wx2-1,wy2-1,10,9,"#2a2440");R(wx2,wy2,8,7,"#ffcf3f");R(wx2+3,wy2+1,2,3,"#2a2440");R(wx2+3,wy2+5,2,1,"#2a2440")}
