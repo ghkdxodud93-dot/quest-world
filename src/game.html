@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script>
 (function(){
 "use strict";
-var T=16,W=46,H=34,VW=160,VH=144,IW=9,IH=7;
+var T=16,W=34,H=34,VW=160,VH=144,IW=9,IH=7;
 var THEMES={
   film:  {theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
   rain:  {theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
@@ -225,7 +225,8 @@ var TOWNS=[],townSig="";
 function makeTowns(specs){
   TOWNS=specs.map(function(name,i){
     var b=THEMES[name]||THEMES[THEME_ORDER[i%4]],t={},k;for(k in b)t[k]=b[k];
-    t.slot=i;t.cx=i%2?33:10;t.cy=8+Math.floor(i/2)*18;
+    /* towns sit close together: 16 tiles apart sideways, 12 tiles apart down */
+    t.slot=i;t.cx=i%2?24:8;t.cy=7+Math.floor(i/2)*12;
     if(i>=4){t.roof=ROOFS[(i-4)%ROOFS.length];t.color=t.roof}
     return t;
   });
@@ -234,7 +235,7 @@ var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","
   .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
-function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=7&&Math.abs(y-t.cy)<=6)return t}return null}
+function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=6&&y>=t.cy-5&&y<=t.cy+4)return t}return null}
 
 /* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
 var worldNpcs={},SPOTS=[[-3,1],[3,1],[-2,3],[3,3],[-4,0],[5,0]];
@@ -248,23 +249,22 @@ var TLOOKS=[
 var map=[],imap=[];
 function buildWorld(specs){
   makeTowns(specs);
-  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/2)),lastRoad=16+(rows-1)*18;
-  H=lastRoad+7;map=[];
+  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/2)),lastRoad=12+(rows-1)*12;
+  H=lastRoad+5;map=[];
   for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<2||y<2||x>=W-2||y>=H-2)?2:0}
   function path(x0,y0,x1,y1){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)map[yy][xx]=1}
-  for(i=0;i<rows;i++)path(10,16+i*18,34,17+i*18);
-  path(21,16,22,lastRoad+1);path(19,14,25,19);
+  for(i=0;i<rows;i++)path(8,12+i*12,25,13+i*12);
+  path(16,12,17,lastRoad+1);
   for(i=0;i<TOWNS.length;i++){
     var t=TOWNS[i];
-    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);path(t.cx,t.cy+3,t.cx+1,t.cy+8);
+    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);path(t.cx,t.cy+3,t.cx+1,t.cy+6);
   }
   for(y=2;y<H-2;y++)for(x=2;x<W-2;x++){
     if(map[y][x]!==0)continue;
     var tw=townAt(x,y),p=tw?(tw.theme==="forest"?0.24:0.03):0.08;
     if(rnd(x,y)<p)map[y][x]=2;
   }
-  for(i=0;i<rows;i++)for(y=19+i*18;y<=20+i*18;y++)for(x=27;x<=30;x++)if(y<H-2&&map[y][x]!==1)map[y][x]=3;
-  map[15][22]=3;
+  for(i=0;i<rows;i++)for(y=9+i*12;y<=10+i*12;y++)for(x=15;x<=18;x++)if(y<H-2&&map[y][x]===0)map[y][x]=3;
   for(i=0;i<TOWNS.length;i++){
     var b=TOWNS[i];
     for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
@@ -304,7 +304,7 @@ buildRoom(null);
 /* ---------- state ---------- */
 var quests=[],bySlot={},status="loading",db=null,busy=false;
 var S={kind:"world",town:null};
-var P={tx:22,ty:17,px:22*T,py:17*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
+var P={tx:16,ty:12,px:16*T,py:12*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
 var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,trans=null,lastPlace=null,placeTimer=null;
 var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function sw(){return S.kind==="world"?W:IW}
@@ -319,7 +319,7 @@ function walkable(x,y){
   return(t===10||t===8)&&!npcHere(x,y);
 }
 function place(x,y,dir){P.tx=x;P.ty=y;P.px=x*T;P.py=y*T;P.dir=dir;P.moving=false}
-try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
+try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos2")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
 
 /* ---------- sound ---------- */
 var AC=null,soundOn=true;
@@ -889,7 +889,7 @@ function update(time){
       var tl=tile(P.tx,P.ty);
       if(S.kind==="world"){
         if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw)})}
-        else{try{localStorage.setItem("plnt-quest-pos",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
+        else{try{localStorage.setItem("plnt-quest-pos2",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
       }else if(tl===8)go(leave);
     }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
   }
@@ -1566,8 +1566,8 @@ function take(snap){
   var sig=specs.join(",");
   if(sig!==townSig){
     townSig=sig;buildWorld(specs);
-    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(22,17,"down")}}
-    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(22,17,"down");
+    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(16,12,"down")}}
+    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(16,12,"down");
     if(mapIdx>=TOWNS.length)mapIdx=0;
   }
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
