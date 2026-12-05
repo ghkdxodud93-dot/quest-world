@@ -1,5 +1,5 @@
 {
- "v": "2026-12-05T14:32:31.698Z",
+ "v": "2026-12-05T14:35:01.503Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -270,13 +270,18 @@
      "type": "done",
      "chapter": 2,
      "title": "셀피 생성 승인"
+    },
+    {
+     "at": "2026-12-05T14:35:01.014Z",
+     "type": "thread_done",
+     "thread": "ONDAB"
     }
    ],
    "status": "waiting",
    "threads": [
     {
      "name": "ONDAB",
-     "status": "waiting",
+     "status": "idle",
      "summary": "셀피 영상 수정본은 확인됨. 셀피 생성 승인(5장 테스트, 29장, 구성 수정 중 선택)과 크레딧 충전을 기다리는 중. 티저 v1은 보류.",
      "activity": "draw",
      "updatedAt": "2026-12-05T05:09:19Z"
