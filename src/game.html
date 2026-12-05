@@ -216,7 +216,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script>
 (function(){
 "use strict";
-var T=16,W=19,H=12,VW=160,VH=144,IW=9,IH=7,COLS=3,PR=5;
+var T=16,W=19,H=12,VW=160,VH=144,IW=9,IH=7,COLS=3,PR=6,CW=7;
 var THEMES={
   film:  {theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
   rain:  {theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
@@ -231,7 +231,7 @@ function makeTowns(specs){
   TOWNS=specs.map(function(name,i){
     var b=THEMES[name]||THEMES[THEME_ORDER[i%4]],t={},k;for(k in b)t[k]=b[k];
     /* a shop is 5 tiles wide with a 1-tile alley beside it; in front of it one row for its sign and coordinator, then the street */
-    t.slot=i;t.cx=3+(i%COLS)*6;t.cy=5+Math.floor(i/COLS)*PR;
+    t.slot=i;t.cx=(CW===7?4:3)+(i%COLS)*CW;t.cy=5+Math.floor(i/COLS)*PR;
     if(i>=4){t.roof=ROOFS[(i-4)%ROOFS.length];t.color=t.roof}
     return t;
   });
@@ -240,7 +240,7 @@ var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","
   .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
-function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(x>=t.cx-3&&x<=t.cx+2+(t.slot%COLS===COLS-1?1:0)&&y>=t.cy-4&&y<=t.cy+PR-5)return t}return null}
+function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(x>=t.cx-3&&x<=t.cx+CW-4+(CW===6&&t.slot%COLS===COLS-1?1:0)&&y>=t.cy-4&&y<=t.cy+PR-5)return t}return null}
 function startAt(){var t=TOWNS[0];return t?[t.cx,t.cy]:[3,5]}
 
 /* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
@@ -254,17 +254,18 @@ var TLOOKS=[
 ];
 var map=[],imap=[];
 function buildWorld(specs){
-  COLS=wantCols();PR=COLS===3?5:6;
+  /* wide screens: 2-tile alleys between shops; phones: 1-tile alleys so two shops still fit side by side */
+  COLS=wantCols();CW=COLS===3?7:6;PR=6;
   makeTowns(specs);
   var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/COLS));
-  W=COLS*6+1;H=rows*PR+2;map=[];
-  /* a ring of trees, streets everywhere else; the spare row on tall screens is a strip of grass */
-  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<1||y<1||x>=W-1||y>=H-1)?2:(PR>5&&(y-1)%PR===PR-1)?0:1}
-  if(PR>5)for(y=1;y<H-1;y++)for(x=6;x<W-1;x+=6)map[y][x]=1;
+  W=CW===7?COLS*7+2:COLS*6+1;H=rows*PR+2;map=[];
+  /* a ring of trees and open street everywhere else: a row in front of each shop, then a 2-tile street */
+  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<1||y<1||x>=W-1||y>=H-1)?2:1}
   for(i=0;i<TOWNS.length;i++){
     var b=TOWNS[i];
     for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
-    map[b.cy-2][b.cx]=6;map[b.cy-1][b.cx-3]=5;
+    /* the sign stands against the shop front, never in an alley */
+    map[b.cy-2][b.cx]=6;map[b.cy-1][b.cx-2]=5;
   }
 }
 buildWorld([null,null,null,null]);
@@ -402,7 +403,7 @@ function resize(){
   /* tall screen <-> wide screen: lay the village out again for the new shape */
   if(lastSnap&&wantCols()!==COLS){townSig="";take(lastSnap)}
   /* dots are as big as they can be while the whole village still fits on the screen */
-  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135,w/((W-1)*T),h/((H-1)*T)))));
+  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135,w/((W-2)*T),h/((H-2)*T)))));
   VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+"px";cv.style.height=VH*s+"px";
   ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";SC=s;
 }
@@ -789,7 +790,7 @@ function frame(time){
   if(S.kind==="world"){
     R(0,0,VW,VH,"#2f8a45");
     /* when the village (almost) fits, it stays still in the middle of the screen */
-    camX=W*T<=VW+2*T?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH+2*T?(COLS===2&&H*T+8<=VH?-8:Math.round((H*T-VH)/2)):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
+    camX=W*T<=VW+2*T?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH+2*T?(COLS===2&&H*T+8<=VH?-8:Math.min(0,Math.round((H*T-VH)/2))):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
     var x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(W-1,Math.ceil((camX+VW)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(H-1,Math.ceil((camY+VH)/T)+1);
     for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)drawGround(x,y,x*T-camX,y*T-camY,time);
     for(i=0;i<TOWNS.length;i++){t=TOWNS[i];drawBuilding(t,(t.cx-2)*T-camX,(t.cy-4)*T-camY)}
@@ -1038,6 +1039,8 @@ function walkTo(tx,ty){
   pth=findPath(tx,ty);if(!pth){sfx.bump();return}
   auto=pth;autoGoal={x:tx,y:ty};autoThen=null;if(pth.length)sfx.move();
 }
+window.PLNT_REACH=function(){var seen={},q=[[P.tx,P.ty]],n=0,c,k,miss=[];seen[P.tx+","+P.ty]=1;while(q.length){c=q.shift();for(k in DIRS){var nx=c[0]+DIRS[k][0],ny=c[1]+DIRS[k][1];if(nx<0||ny<0||nx>=W||ny>=H||seen[nx+","+ny])continue;if(!walkable(nx,ny))continue;seen[nx+","+ny]=1;q.push([nx,ny])}}
+  TOWNS.forEach(function(t){if(!seen[t.cx+","+(t.cy-1)]||!seen[t.cx+","+(t.cy-2)])miss.push(t.slot)});for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(walkable(x,y)&&!seen[x+","+y])n++;return{missing:miss,cut:n,w:W,h:H}};
 window.PLNT_STATE=function(){return{where:S.kind,x:P.tx,y:P.ty,dir:P.dir,steps:auto.length,talking:dlgOpen}};
 var tapAt=null;
 cv.addEventListener("pointerdown",function(e){tapAt={x:e.clientX,y:e.clientY}});
