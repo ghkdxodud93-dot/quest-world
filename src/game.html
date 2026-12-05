@@ -49,13 +49,15 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="place" class="box" hidden></div>
   <div id="hud">
     <span id="count"></span>
-    <span id="keys">Q 메뉴 · T 지도 · Z 선택 · X 취소</span>
+    <span id="keys">Q 수첩 · T 지도 · M 소리 · Tab 메뉴 · Z 선택 · X 취소</span>
     <button id="mBtn" type="button" tabindex="-1">메뉴</button>
   </div>
 
 <style>
 #menu{position:absolute;right:.4em;top:2.4em;display:flex;flex-direction:column;gap:.2em;min-width:9em;z-index:6}
-#menu[hidden],#book[hidden],#dlg[hidden]{display:none}
+#menu[hidden],#book[hidden],#dlg[hidden],#toast[hidden]{display:none}
+#toast{position:absolute;left:50%;top:.6em;transform:translateX(-50%);z-index:9;padding:.2em .9em;white-space:nowrap}
+.q.fold h3{color:var(--line)}
 #menu button,#dBtns button{background:none;border:0;padding:0 0 0 1em;position:relative;text-align:left}
 #menu button.sel::before,#dBtns button.sel::before{content:"▶";position:absolute;left:0}
 .ico{width:.8em;height:.8em;margin-right:.35em;vertical-align:-.05em;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -86,12 +88,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:700px){.q .town,.q .lbl,.q .rep,#bookKeys{font-size:.75em}}
 </style>
   <div id="menu" class="box" role="menu" hidden></div>
+  <div id="toast" class="box" role="status" aria-live="polite" hidden></div>
   <div id="mapInfo" class="box" aria-live="polite" hidden><div id="mapName"></div><div id="mapKeys">방향키로 마을 고르기 · 선택하면 이동 · 취소로 닫기</div></div>
   <section id="book" class="box" aria-label="퀘스트 수첩" hidden>
     <h2>퀘스트 수첩 · 내가 할 일</h2>
     <div id="status">퀘스트를 불러오는 중이에요…</div>
     <div id="list"></div>
-    <div id="bookKeys">방향키로 고르고, 선택하면 그 마을로 이동해요. 취소로 돌아가요.</div>
+    <div id="bookKeys">내 차례만 위에 있어요. 방향키로 고르고 선택하면 그 마을로 이동해요. "나머지" 줄은 선택하면 펼치고 접어요. Q로 닫아요.</div>
   </section>
 
 <style>
@@ -305,7 +308,7 @@ buildRoom(null);
 var quests=[],bySlot={},status="loading",db=null,busy=false;
 var S={kind:"world",town:null};
 var P={tx:16,ty:12,px:16*T,py:12*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
-var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,trans=null,lastPlace=null,placeTimer=null;
+var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,restOpen=false,bookFromMenu=false,trans=null,lastPlace=null,placeTimer=null;
 var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function sw(){return S.kind==="world"?W:IW}
 function sh(){return S.kind==="world"?H:IH}
@@ -929,7 +932,7 @@ function press(k){
   if(bt)return true;
   if(mode==="shop"){if(SHOP)SHOP.key(k);return true}
   if(mode==="edit"||mode==="talk")return true;
-  if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
+  if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();toast("소리 "+(soundOn?"켜짐":"꺼짐"));return true}
   if(dlgOpen){
     var bs=dBtns.querySelectorAll("button");
     if(KEY[k]){if(bs.length){var dir=KEY[k];btnIdx=(btnIdx+((dir==="left"||dir==="up")?bs.length-1:1))%bs.length;markBtn();sfx.move()}return true}
@@ -948,15 +951,16 @@ function press(k){
       else if(isOK(k)){travel(mapIdx)}
       else if(back||k==="t"||k==="T"){sfx.cancel();setMode(null)}
     }else{
-      if(dd){if(quests.length){menuIdx=(menuIdx+((dd==="up"||dd==="left")?quests.length-1:1))%quests.length;renderLog();sfx.move()}}
-      else if(isOK(k)){if(quests[menuIdx])travel(quests[menuIdx].slot)}
-      else if(back){sfx.cancel();setMode("menu")}
+      if(dd){var nv=logNav().nav;if(nv.length){var np=nv.indexOf(menuIdx);if(np<0)np=0;np=(np+((dd==="up"||dd==="left")?nv.length-1:1))%nv.length;menuIdx=nv[np];renderLog();sfx.move()}}
+      else if(isOK(k)){if(menuIdx===-1){restOpen=!restOpen;renderLog();sfx.talk()}else if(quests[menuIdx])travel(quests[menuIdx].slot)}
+      else if(back){sfx.cancel();setMode(bookFromMenu&&!(k==="q"||k==="Q"||k==="Tab")?"menu":null)}
     }
     return true;
   }
   if(KEY[k]){held=KEY[k];return true}
   if(isOK(k)){talk();return true}
-  if(k==="q"||k==="Q"||k==="Tab"){openMenu();return true}
+  if(k==="q"||k==="Q"){openBook();return true}
+  if(k==="Tab"){openMenu();return true}
   if(k==="t"||k==="T"){openMap();return true}
   if(k>="1"&&k<="9"){var qq=quests[Number(k)-1];if(qq)travel(qq.slot);return true}
   return false;
@@ -1044,12 +1048,12 @@ cv.addEventListener("pointerup",function(e){
 });
 document.getElementById("aBtn").addEventListener("click",function(){press("Enter")});
 document.getElementById("bBtn").addEventListener("click",function(){press("Escape")});
-document.getElementById("mBtn").addEventListener("click",function(){press("q")});
+document.getElementById("mBtn").addEventListener("click",function(){press("Tab")});
 var menuEl=document.getElementById("menu"),bookEl=document.getElementById("book"),editEl=document.getElementById("edit"),talkEl=document.getElementById("talk"),mapInfo=document.getElementById("mapInfo"),mapName=document.getElementById("mapName"),mapIdx=0;
 function setMode(m){mode=m;menuOpen=!!m;held=null;menuEl.hidden=m!=="menu";bookEl.hidden=m!=="book";editEl.hidden=m!=="edit";talkEl.hidden=m!=="talk";mapInfo.hidden=m!=="map";stage.classList.toggle("mapping",m==="map");if(m==="map")renderMapInfo();stage.classList.toggle("typing",m==="edit"||m==="talk"||m==="shop");renderMenu();renderLog()}
 var ICONS=[[".oooooo.","obbbbbbo","obwwwwbo","obbbbbbo","obwwwwbo","obbbbbbo","owwwwwwo",".oooooo."],[".oooooo.","ogggbbgo","oggbbggo","ogbbgggo","obbggrgo","oggggggo","oggggggo",".oooooo."],["...o....","..oo..o.",".ogo.o.o","ogggo..o","ogggo..o",".ogo.o.o","..oo..o.","...o...."],["r......r",".r....r.","..r..r..","...rr...","...rr...","..r..r..",".r....r.","r......r"]];
 function menuItems(){
-  var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
+  var a=[{l:"퀘스트 수첩",i:0,f:function(){sfx.talk();bookFromMenu=true;setMode("book")}},{l:"전체 지도",i:1,f:function(){setMode(null);openMap()}},{l:"소리: "+(soundOn?"켜짐":"꺼짐"),i:2,f:function(){setSound(!soundOn);sfx.talk()}}];
   if(window.PLNT_OFFLINE)a.push({l:"GitHub 연결",i:0,f:function(){setMode(null);openToken()}});
   if(window.PLNT_AI)a.push({l:"Claude 키 연결",i:0,f:function(){setMode(null);openAiKey()}});
   a.push({l:"닫기",i:3,f:function(){sfx.cancel();setMode(null)}});return a;
@@ -1090,6 +1094,9 @@ function drawMap(time){
   var pt=S.kind==="in"?{x:S.town.cx,y:S.town.cy-1}:{x:P.tx,y:P.ty};
   R(ox+pt.x*k-1,oy+pt.y*k-1,k+2,k+2,"#2a2440");R(ox+pt.x*k,oy+pt.y*k,k,k,blink?"#e8604f":"#ffffff");
 }
+var toastEl=document.getElementById("toast"),toastT=null;
+function toast(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},1300)}
+function openBook(){if(dlgOpen||trans)return;held=null;bookFromMenu=false;setMode("book");sfx.talk()}
 function openMenu(){if(dlgOpen||trans)return;held=null;mIdx=0;menuIdx=Math.min(menuIdx,Math.max(0,quests.length-1));setMode("menu");sfx.talk()}
 function closeMenu(){if(menuOpen)setMode(null)}
 
@@ -1515,11 +1522,19 @@ if(CHAT)CHAT.onChange(function(){renderLog();if(mode==="talk")renderTalk()});
 /* ---------- quest log ---------- */
 var listEl=document.getElementById("list"),statusEl=document.getElementById("status"),countEl=document.getElementById("count");
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function logNav(){
+  var mine=[],rest=[];
+  quests.forEach(function(q,i){(q.current<q.chapters.length?mine:rest).push(i)});
+  var nav=mine.slice();if(rest.length){nav.push(-1);if(restOpen)nav=nav.concat(rest)}
+  return {nav:nav,mine:mine,rest:rest};
+}
 function renderLog(){
   listEl.textContent="";
-  var open=0;
-  quests.forEach(function(q,idx){
-    var t=TOWNS[q.slot],n=q.chapters.length,done=q.current>=n;if(!done)open++;
+  var open=0,L=logNav();
+  if(mode==="book"&&L.nav.indexOf(menuIdx)<0)menuIdx=L.nav.length?L.nav[0]:0;
+  function addCard(idx){
+    var q=quests[idx];
+    var t=TOWNS[q.slot],n=q.chapters.length,done=q.current>=n;
     var card=el("div","q"+(done?" clear":"")+(mode==="book"&&idx===menuIdx?" sel":""));if(t)card.style.setProperty("--c",t.color);
     card.appendChild(el("div","town",(idx+1)+" · "+(q.town||"")+(q.npc?" · "+q.npc:"")));
     card.appendChild(el("h3",null,q.name));
@@ -1531,7 +1546,19 @@ function renderLog(){
     card.addEventListener("click",function(){travel(q.slot)});
     listEl.appendChild(card);
     if(mode==="book"&&idx===menuIdx&&card.scrollIntoView)card.scrollIntoView({block:"nearest"});
-  });
+  }
+  open=L.mine.length;
+  L.mine.forEach(addCard);
+  if(!L.mine.length&&quests.length)listEl.appendChild(el("p","todo","지금 내 차례인 퀘스트가 없어요."));
+  if(L.rest.length){
+    var fold=el("div","q fold"+(mode==="book"&&menuIdx===-1?" sel":""));
+    fold.appendChild(el("div","town","내 차례가 아닌 퀘스트"));
+    fold.appendChild(el("h3",null,"나머지 "+L.rest.length+"개 · "+(restOpen?"접기 ▲":"펼치기 ▼")));
+    fold.addEventListener("click",function(){restOpen=!restOpen;menuIdx=-1;renderLog();sfx.talk()});
+    listEl.appendChild(fold);
+    if(mode==="book"&&menuIdx===-1&&fold.scrollIntoView)fold.scrollIntoView({block:"nearest"});
+    if(restOpen)L.rest.forEach(addCard);
+  }
   var pend=window.PLNT_SYNC_STATE?window.PLNT_SYNC_STATE().pending:0;
   var nall=unreadAll();if(CHAT)pend+=CHAT.pending();
   countEl.textContent=status==="ready"?"내 차례 "+open+"개"+(nall?" · 새 답장 "+nall+"개":"")+(pend?" · 전달 대기 "+pend+"건":""):"";
