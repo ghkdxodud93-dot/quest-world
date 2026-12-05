@@ -1,5 +1,5 @@
 {
- "v": "2026-12-05T14:04:21Z",
+ "v": "2026-12-05T14:32:31.698Z",
  "q": {
   "sorry-mv": {
    "slot": 0,
@@ -214,7 +214,7 @@
    "town": "비트 시티",
    "npc": "DJ 스타",
    "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.",
-   "current": 0,
+   "current": 2,
    "chapters": [
     {
      "title": "힉스필드 크레딧 충전",
@@ -227,7 +227,7 @@
    ],
    "report": "크레딧 충전과 셀피 생성 승인 선택을 기다리는 중. 티저 v1은 보류.",
    "reportAt": "2026-12-05T05:09:19Z",
-   "checkedAt": "2026-12-05T04:05:50.361Z",
+   "checkedAt": "2026-12-05T14:28:11.559Z",
    "gameEvents": [
     {
      "at": "2026-12-04T07:15:15.268Z",
@@ -258,6 +258,18 @@
      "type": "done",
      "chapter": 5,
      "title": "셀피 영상 확인"
+    },
+    {
+     "at": "2026-12-05T14:28:06.158Z",
+     "type": "done",
+     "chapter": 1,
+     "title": "힉스필드 크레딧 충전"
+    },
+    {
+     "at": "2026-12-05T14:28:11.559Z",
+     "type": "done",
+     "chapter": 2,
+     "title": "셀피 생성 승인"
     }
    ],
    "status": "waiting",
@@ -458,7 +470,7 @@
    "npc": "제안서 비서",
    "theme": "forest",
    "intro": "투자 제안서와 실사 자료를 만드는 마을",
-   "current": 0,
+   "current": 1,
    "chapters": [
     {
      "title": "실사 추가자료 확인",
@@ -507,8 +519,16 @@
      "links": []
     }
    ],
-   "gameEvents": [],
-   "gameEventsSeenAt": "2026-12-05T14:04:21Z"
+   "gameEvents": [
+    {
+     "at": "2026-12-05T14:28:56.253Z",
+     "type": "done",
+     "chapter": 1,
+     "title": "실사 추가자료 확인"
+    }
+   ],
+   "gameEventsSeenAt": "2026-12-05T14:04:21Z",
+   "checkedAt": "2026-12-05T14:28:56.253Z"
   }
  }
 }
