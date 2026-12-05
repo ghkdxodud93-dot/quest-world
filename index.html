@@ -770,7 +770,7 @@ return{
 <script>
 (function(){
 "use strict";
-var T=16,W=34,H=34,VW=160,VH=144,IW=9,IH=7;
+var T=16,W=19,H=12,VW=160,VH=144,IW=9,IH=7,COLS=3,PR=5;
 var THEMES={
   film:  {theme:"film",  color:"#ff9bc0",roof:"#e8604f",ground:"#a8dc7a",path:"#f6ecd2",floor:"#c99a5b",floor2:"#f2c9a0"},
   rain:  {theme:"rain",  color:"#9bd9ff",roof:"#3f74c9",ground:"#1fa6a0",path:"#8fa3b0",floor:"#3f74c9",floor2:"#9bd9ff"},
@@ -778,12 +778,14 @@ var THEMES={
   forest:{theme:"forest",color:"#a8dc7a",roof:"#ffcf3f",ground:"#2f8a45",path:"#c99a5b",floor:"#63b455",floor2:"#a8dc7a"}
 },THEME_ORDER=["film","rain","beat","forest"],ROOFS=["#1fa6a0","#ff9bc0","#63b455","#c99a5b","#e8604f","#3f74c9","#ffcf3f","#7a4df0"];
 var TOWNS=[],townSig="";
-/* One town per project slot, two per row; every row has its own road, joined by a centre avenue. */
+/* One village: every project is a shop on the same street grid, close enough that the whole village fits on one screen.
+   Wide screens get three shops per row, tall (phone) screens two. */
+function wantCols(){var st=document.getElementById("stage"),w=(st&&st.clientWidth)||window.innerWidth||1,h=(st&&st.clientHeight)||window.innerHeight||1;return w>=h?3:2}
 function makeTowns(specs){
   TOWNS=specs.map(function(name,i){
     var b=THEMES[name]||THEMES[THEME_ORDER[i%4]],t={},k;for(k in b)t[k]=b[k];
-    /* towns sit close together: 16 tiles apart sideways, 12 tiles apart down */
-    t.slot=i;t.cx=i%2?24:8;t.cy=7+Math.floor(i/2)*12;
+    /* a shop is 5 tiles wide with a 1-tile alley beside it; in front of it one row for its sign and coordinator, then the street */
+    t.slot=i;t.cx=3+(i%COLS)*6;t.cy=5+Math.floor(i/COLS)*PR;
     if(i>=4){t.roof=ROOFS[(i-4)%ROOFS.length];t.color=t.roof}
     return t;
   });
@@ -792,7 +794,8 @@ var PAL=["#0f1020","#2a2440","#4b4868","#7d79a8","#8fa3b0","#ffffff","#f6ecd2","
   .map(function(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]});
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function rnd(x,y){var n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
-function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(Math.abs(x-t.cx)<=6&&y>=t.cy-5&&y<=t.cy+4)return t}return null}
+function townAt(x,y){for(var i=0;i<TOWNS.length;i++){var t=TOWNS[i];if(x>=t.cx-3&&x<=t.cx+2+(t.slot%COLS===COLS-1?1:0)&&y>=t.cy-4&&y<=t.cy+PR-5)return t}return null}
+function startAt(){var t=TOWNS[0];return t?[t.cx,t.cy]:[3,5]}
 
 /* ---------- maps: 0 grass 1 path 2 tree 3 water 4 building 5 sign 6 door | interior: 7 wall 8 exit 9 prop 10 floor ---------- */
 var worldNpcs={},SPOTS=[[-3,1],[3,1],[-2,3],[3,3],[-4,0],[5,0]];
@@ -805,23 +808,13 @@ var TLOOKS=[
 ];
 var map=[],imap=[];
 function buildWorld(specs){
+  COLS=wantCols();PR=COLS===3?5:6;
   makeTowns(specs);
-  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/2)),lastRoad=12+(rows-1)*12;
-  H=lastRoad+5;map=[];
-  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<2||y<2||x>=W-2||y>=H-2)?2:0}
-  function path(x0,y0,x1,y1){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)map[yy][xx]=1}
-  for(i=0;i<rows;i++)path(8,12+i*12,25,13+i*12);
-  path(16,12,17,lastRoad+1);
-  for(i=0;i<TOWNS.length;i++){
-    var t=TOWNS[i];
-    path(t.cx-4,t.cy-1,t.cx+5,t.cy+3);path(t.cx,t.cy+3,t.cx+1,t.cy+6);
-  }
-  for(y=2;y<H-2;y++)for(x=2;x<W-2;x++){
-    if(map[y][x]!==0)continue;
-    var tw=townAt(x,y),p=tw?(tw.theme==="forest"?0.24:0.03):0.08;
-    if(rnd(x,y)<p)map[y][x]=2;
-  }
-  for(i=0;i<rows;i++)for(y=9+i*12;y<=10+i*12;y++)for(x=15;x<=18;x++)if(y<H-2&&map[y][x]===0)map[y][x]=3;
+  var x,y,i,rows=Math.max(1,Math.ceil(TOWNS.length/COLS));
+  W=COLS*6+1;H=rows*PR+2;map=[];
+  /* a ring of trees, streets everywhere else; the spare row on tall screens is a strip of grass */
+  for(y=0;y<H;y++){map[y]=[];for(x=0;x<W;x++)map[y][x]=(x<1||y<1||x>=W-1||y>=H-1)?2:(PR>5&&(y-1)%PR===PR-1)?0:1}
+  if(PR>5)for(y=1;y<H-1;y++)for(x=6;x<W-1;x+=6)map[y][x]=1;
   for(i=0;i<TOWNS.length;i++){
     var b=TOWNS[i];
     for(y=b.cy-4;y<=b.cy-2;y++)for(x=b.cx-2;x<=b.cx+2;x++)map[y][x]=4;
@@ -861,7 +854,7 @@ buildRoom(null);
 /* ---------- state ---------- */
 var quests=[],bySlot={},status="loading",db=null,busy=false;
 var S={kind:"world",town:null};
-var P={tx:16,ty:12,px:16*T,py:12*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
+var P={tx:3,ty:5,px:3*T,py:5*T,dir:"down",moving:false,fx:0,fy:0,prog:0,step:0};
 var held=null,confetti=[],dlgOpen=false,menuOpen=false,mode=null,mIdx=0,menuIdx=0,restOpen=false,bookFromMenu=false,trans=null,lastPlace=null,placeTimer=null;
 var DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function sw(){return S.kind==="world"?W:IW}
@@ -876,7 +869,7 @@ function walkable(x,y){
   return(t===10||t===8)&&!npcHere(x,y);
 }
 function place(x,y,dir){P.tx=x;P.ty=y;P.px=x*T;P.py=y*T;P.dir=dir;P.moving=false}
-try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos2")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
+try{var sv=JSON.parse(localStorage.getItem("plnt-quest-pos3")||"null");if(sv&&walkable(sv.x,sv.y)&&map[sv.y][sv.x]!==6)place(sv.x,sv.y,"down")}catch(e){}
 
 /* ---------- sound ---------- */
 var AC=null,soundOn=true;
@@ -911,7 +904,7 @@ var TUNES={
   forest:{bpm:104,wave:"triangle",lead:[74,0,78,81,0,78,0,0, 80,0,81,0,78,0,74,0, 71,0,74,78,0,76,0,0, 73,0,76,0,74,0,0,0],bass:[38,0,45,0,50,0,45,0, 40,0,47,0,52,0,47,0, 35,0,42,0,47,0,42,0, 33,0,40,0,45,0,40,0]}
 },BG={key:"",tune:null,shift:0,inside:false,step:0,next:0,timer:null,out:null,noise:null};
 function bgmWant(){
-  var t=S.kind==="in"?S.town:lastPlace;
+  var t=S.kind==="in"?S.town:null;
   if(!t)return{key:"road",tune:TUNES.road,shift:0,inside:false};
   /* towns that share a look still sound different: later towns play in another key */
   var sh=[0,0,0,0,3,-2,5,-4,2,-5][t.slot%10]||0;
@@ -960,7 +953,10 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)bgmSt
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d",{willReadFrequently:true}),stage=document.getElementById("stage");
 function resize(){
   var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135))));
+  /* tall screen <-> wide screen: lay the village out again for the new shape */
+  if(lastSnap&&wantCols()!==COLS){townSig="";take(lastSnap)}
+  /* dots are as big as they can be while the whole village still fits on the screen */
+  var s=Math.max(2,Math.min(8,Math.floor(Math.min(w/160,h/135,w/((W-1)*T),h/((H-1)*T)))));
   VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+"px";cv.style.height=VH*s+"px";
   ctx.imageSmoothingEnabled=false;stage.style.fontSize=(s>=4?24:s===3?18:16)+"px";SC=s;
 }
@@ -997,7 +993,7 @@ function quantize(){
 
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function drawGround(x,y,sx,sy,time){
-  var t=map[y][x],tw=townAt(x,y),r=rnd(x,y),g=tw?tw.ground:"#63b455";
+  var t=map[y][x],tw=null,r=rnd(x,y),g="#63b455";
   if(t===1||t===6){
     R(sx,sy,T,T,tw?tw.path:"#f2c9a0");
     var pd=tw&&tw.theme==="beat"?"#4b4868":tw&&tw.theme==="rain"?"#7d79a8":"#c99a5b";
@@ -1021,7 +1017,7 @@ function drawGround(x,y,sx,sy,time){
   }
 }
 function drawTree(sx,sy,x,y){
-  var tw=townAt(x,y),dark=tw&&(tw.theme==="forest"||tw.theme==="beat");
+  var tw=null,dark=false;
   var o="#2a2440",c1=dark?"#2f8a45":"#2f8a45",c2=dark?"#2f8a45":"#63b455",c3=dark?"#63b455":"#a8dc7a";
   R(sx+5,sy+10,6,6,o);R(sx+6,sy+10,4,5,"#5f3b20");R(sx+7,sy+11,1,3,"#c99a5b");
   var rows=[[5,6],[3,10],[2,12],[1,14],[0,16],[0,16],[0,16],[0,16],[0,16],[0,16],[1,14],[1,14],[2,12],[4,8]];
@@ -1291,7 +1287,7 @@ function marker(mx,my,done){
 
 /* Minimap in the top-left corner. It is its own small canvas (3 dots per tile, shown small) so buildings, doors, signs and every character can be told apart. */
 var miniBox=document.getElementById("miniBox"),miniNames=document.getElementById("miniNames"),miniHere=null,miniEl=document.getElementById("mini"),miniG=miniEl.getContext("2d"),miniBase=document.createElement("canvas"),miniSig="",miniAt=0,MK=3;
-function miniOn(){return S.kind==="world"&&!dlgOpen&&!menuOpen&&!trans&&mode===null}
+function miniOn(){return S.kind==="world"&&(W*T>VW+2*T||H*T>VH+2*T)&&!dlgOpen&&!menuOpen&&!trans&&mode===null}
 function drawMini(time){
   var on=miniOn();if(miniBox.hidden===on)miniBox.hidden=!on;
   var pl=on?(miniBox.offsetWidth+14)+"px":"";if(placeEl.style.left!==pl)placeEl.style.left=pl;
@@ -1345,7 +1341,9 @@ function frame(time){
   var camX,camY,x,y,i,t,q,bo;
   R(0,0,VW,VH,"#0f1020");
   if(S.kind==="world"){
-    camX=W*T<=VW?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH?Math.round((H*T-VH)/2):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
+    R(0,0,VW,VH,"#2f8a45");
+    /* when the village (almost) fits, it stays still in the middle of the screen */
+    camX=W*T<=VW+2*T?Math.round((W*T-VW)/2):Math.round(Math.max(0,Math.min(W*T-VW,P.px+8-VW/2)));camY=H*T<=VH+2*T?(COLS===2&&H*T+8<=VH?-8:Math.round((H*T-VH)/2)):Math.round(Math.max(0,Math.min(H*T-VH,P.py+8-VH/2)));
     var x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(W-1,Math.ceil((camX+VW)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(H-1,Math.ceil((camY+VH)/T)+1);
     for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)drawGround(x,y,x*T-camX,y*T-camY,time);
     for(i=0;i<TOWNS.length;i++){t=TOWNS[i];drawBuilding(t,(t.cx-2)*T-camX,(t.cy-4)*T-camY)}
@@ -1376,10 +1374,12 @@ function frame(time){
       var inNew=0,inBusy=false;q.threads.forEach(function(th){inNew+=unread(q,th.name);if(th.status==="working")inBusy=true});
       if(inNew)tag("u"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35,"안에 답장!");
       else if(inBusy)tag("t"+i,t.cx*T+8-camX,(t.cy-4)*T-camY+35);
-      else marker(t.cx*T+4-camX,(t.cy-4)*T-camY-14+bo,q.current>=q.chapters.length);
+      else marker((t.cx-2)*T+5-camX,(t.cy-4)*T-camY+4+(bo>0?1:0),q.current>=q.chapters.length);
+      /* the shop's name on its roof, with the number key that jumps to it */
+      tag("sh"+i,t.cx*T+15-camX,(t.cy-4)*T-camY+13,(t.slot+1)+" "+String(q.town||q.name).replace(/^ashh\s*[-–]\s*/i,""),"nm");
     }
     var here=townAt(P.tx,P.ty);
-    if(here&&here.theme==="rain"&&!reduce){
+    if(false&&here&&here.theme==="rain"&&!reduce){
       ctx.fillStyle="#9bd9ff";
       for(i=0;i<40;i++){var rx=(rnd(i,7)*VW+time/14*(0.6+rnd(i,3)))%VW,ry=(rnd(i,11)*VH+time/5*(0.7+rnd(i,5)))%VH;ctx.fillRect(Math.round(VW-rx),Math.round(ry),1,3)}
     }
@@ -1446,7 +1446,7 @@ function update(time){
       var tl=tile(P.tx,P.ty);
       if(S.kind==="world"){
         if(tl===6){var tw=townAt(P.tx,P.ty);go(function(){enter(tw)})}
-        else{try{localStorage.setItem("plnt-quest-pos2",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
+        else{try{localStorage.setItem("plnt-quest-pos3",JSON.stringify({x:P.tx,y:P.ty}))}catch(e){}checkPlace()}
       }else if(tl===8)go(leave);
     }else{P.px=(P.tx+P.fx*P.prog)*T;P.py=(P.ty+P.fy*P.prog)*T}
   }
@@ -1475,7 +1475,7 @@ function showPlace(t,inside){
 function checkPlace(){var t=townAt(P.tx,P.ty);if(t!==lastPlace){lastPlace=t;if(t)showPlace(t,false)}}
 function travel(slot){
   var t=TOWNS[slot];if(!t||trans)return;
-  closeDlg();closeMenu();go(function(){S={kind:"world",town:null};place(t.cx+1,t.cy+1,"up");lastPlace=t;showPlace(t,false)});
+  closeDlg();closeMenu();go(function(){S={kind:"world",town:null};place(t.cx+1,t.cy,"up");lastPlace=t;showPlace(t,false)});
 }
 
 /* ---------- input: everything works from the keyboard ---------- */
@@ -1636,12 +1636,12 @@ function drawMap(time){
   R(0,0,VW,VH,"#0f1020");R(ox-3,oy-3,W*k+6,H*k+6,"#f6ecd2");R(ox-1,oy-1,W*k+2,H*k+2,"#2a2440");
   for(y=0;y<H;y++)for(x=0;x<W;x++){
     var m=map[y][x];t=townAt(x,y);
-    c=m===2?"#2f8a45":m===3?"#3f74c9":(m===1||m===6)?(t?t.path:"#f2c9a0"):m===4?t.roof:m===5?"#5f3b20":(t?t.ground:"#63b455");
+    c=m===2?"#2f8a45":m===3?"#3f74c9":(m===1||m===6)?"#f2c9a0":m===4?t.roof:m===5?"#5f3b20":"#63b455";
     R(ox+x*k,oy+y*k,k,k,c);
   }
   for(i=0;i<TOWNS.length;i++){
-    t=TOWNS[i];var q=bySlot[t.slot],sel=t.slot===mapIdx,bx=ox+t.cx*k+((k-1)>>1)-3,by=oy+(t.cy+1)*k;
-    if(sel&&blink){var rx=ox+(t.cx-5)*k,ry=oy+(t.cy-5)*k,rw=11*k,rh=10*k;R(rx,ry,rw,1,"#ffcf3f");R(rx,ry+rh-1,rw,1,"#ffcf3f");R(rx,ry,1,rh,"#ffcf3f");R(rx+rw-1,ry,1,rh,"#ffcf3f")}
+    t=TOWNS[i];var q=bySlot[t.slot],sel=t.slot===mapIdx,bx=ox+t.cx*k+((k-1)>>1)-3,by=oy+(t.cy-3)*k-3;
+    if(sel&&blink){var rx=ox+(t.cx-3)*k,ry=oy+(t.cy-4)*k-1,rw=6*k,rh=4*k+2;R(rx,ry,rw,1,"#ffcf3f");R(rx,ry+rh-1,rw,1,"#ffcf3f");R(rx,ry,1,rh,"#ffcf3f");R(rx+rw-1,ry,1,rh,"#ffcf3f")}
     R(bx-1,by-1,9,9,"#2a2440");R(bx,by,7,7,sel?"#ffcf3f":q&&q.current>=q.chapters.length?"#a8dc7a":"#ffffff");
     if(DIG[i])for(y=0;y<5;y++)for(x=0;x<3;x++)if(DIG[i][y].charAt(x)==="1")R(bx+2+x,by+1+y,1,1,"#2a2440");
   }
@@ -2131,7 +2131,9 @@ function cleanThreads(a){
     return{activity:String(t.activity||""),name:String(t.name).slice(0,40),npc:String(t.npc||"").slice(0,20),status:t.status==="working"||t.status==="waiting"?t.status:"idle",summary:String(t.summary||"").slice(0,400),updatedAt:String(t.updatedAt||""),links:cleanLinks(t.links,4)};
   });
 }
+var lastSnap=null;
 function take(snap){
+  lastSnap=snap;
   var arr=[];
   snap.docs.forEach(function(d){
     var v=d.data()||{};
@@ -2147,15 +2149,16 @@ function take(snap){
   var sig=specs.join(",");
   if(sig!==townSig){
     townSig=sig;buildWorld(specs);
-    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(16,12,"down")}}
-    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(16,12,"down");
+    if(S.kind==="in"){var keep=TOWNS[S.town.slot];if(keep)S.town=keep;else{S={kind:"world",town:null};place(startAt()[0],startAt()[1],"down")}}
+    else if(!walkable(P.tx,P.ty)||map[P.ty][P.tx]===6)place(startAt()[0],startAt()[1],"down");
     if(mapIdx>=TOWNS.length)mapIdx=0;
+    resize();
   }
   quests=arr;bySlot={};arr.forEach(function(q){if(TOWNS[q.slot])bySlot[q.slot]=q});
   worldNpcs={};
   arr.forEach(function(q){var t=TOWNS[q.slot];if(!t)return;
-    worldNpcs[(t.cx+1)+","+t.cy]={town:t,coord:true,look:LOOK[t.theme]||TLOOKS[q.slot%TLOOKS.length],thread:{name:"",npc:q.npc,status:q.status==="working"?"working":q.current<q.chapters.length?"waiting":"idle",summary:q.report,activity:q.activity,links:[]}}});
-  var here=worldNpcs[P.tx+","+P.ty];if(S.kind==="world"&&here)place(here.town.cx,here.town.cy+2,"down");
+    worldNpcs[(t.cx+1)+","+(t.cy-1)]={town:t,coord:true,look:LOOK[t.theme]||TLOOKS[q.slot%TLOOKS.length],thread:{name:"",npc:q.npc,status:q.status==="working"?"working":q.current<q.chapters.length?"waiting":"idle",summary:q.report,activity:q.activity,links:[]}}});
+  var here=worldNpcs[P.tx+","+P.ty];if(S.kind==="world"&&here)place(here.town.cx,here.town.cy,"down");
   if(!snap.metadata||!snap.metadata.fromCache||arr.length){clearTimeout(timer);status=arr.length?"ready":"empty"}
   renderLog();applyHash();
 }
