@@ -15,7 +15,13 @@ window.PLNT_OFFLINE=true;
   function applyQueue(q,queue){
     var out=clone(q);
     queue.forEach(function(ev){
-      var d=out[ev.id];if(!d||!d.chapters||d.chapters.length!==ev.n)return;
+      var d=out[ev.id];if(!d)return;
+      if(ev.type==="thread_done"){
+        /* the player ticked off one thread's item: its mark is cleared and the project is told */
+        (d.threads||[]).forEach(function(t){if(t&&t.name===ev.thread&&t.status==="waiting")t.status="idle"});
+        var tg=(d.gameEvents||[]).filter(function(g){return g.at!==ev.at}).slice(-9);tg.push({at:ev.at,type:"thread_done",thread:ev.thread});d.gameEvents=tg;return;
+      }
+      if(!d.chapters||d.chapters.length!==ev.n)return;
       d.current=ev.type==="done"?Math.max(d.current||0,ev.to):ev.to;d.checkedAt=ev.at;
       var ge=(d.gameEvents||[]).filter(function(g){return g.at!==ev.at}).slice(-9);ge.push({at:ev.at,type:ev.type,chapter:ev.chapter,title:ev.title});d.gameEvents=ge;
     });
@@ -39,7 +45,7 @@ window.PLNT_OFFLINE=true;
       var merged=applyQueue(d.q,sent);
       if(!token){st.q=merged;save();emit();if(announce)say("GitHub 연결이 필요해요. 메뉴의 GitHub 연결에서 한 번만 연결해 주세요. (대기 "+sent.length+"건)");return}
       var body={v:new Date().toISOString(),q:merged};
-      return fetch(FILE,{method:"PUT",headers:hdr(token),body:JSON.stringify({message:"Game check: "+sent.map(function(e){return e.id+" ch"+e.chapter+" "+e.type}).join(", "),content:b64e(JSON.stringify(body,null,1)+"\n"),sha:srv.sha,branch:"main"})}).then(function(r){
+      return fetch(FILE,{method:"PUT",headers:hdr(token),body:JSON.stringify({message:"Game check: "+sent.map(function(e){return e.type==="thread_done"?e.id+" thread done":e.id+" ch"+e.chapter+" "+e.type}).join(", "),content:b64e(JSON.stringify(body,null,1)+"\n"),sha:srv.sha,branch:"main"})}).then(function(r){
         if(r.status===401||r.status===403)throw{auth:true};
         if(r.status===409||r.status===422)throw{conflict:true};
         if(!r.ok)throw{};
@@ -53,6 +59,11 @@ window.PLNT_OFFLINE=true;
       else if(announce)say("지금은 전달하지 못했어요. 연결되면 다시 보내요. (대기 "+st.queue.length+"건)");
     });
   }
+  window.PLNT_THREAD_DONE=function(id,name){
+    if(!st.q[id])return;
+    var ev={at:new Date().toISOString(),id:id,type:"thread_done",thread:String(name)};
+    st.queue.push(ev);st.q=applyQueue(st.q,[ev]);save();setTimeout(emit,0);setTimeout(function(){sync(true)},50);
+  };
   var db={
     doc:function(path){var p=path.split("/"),isQ=p[0]==="quests",id=p[1];return{
       get:function(){var v=isQ?st.q[id]:null;return Promise.resolve({id:id,exists:!!v,data:function(){return v||undefined}})},
@@ -161,7 +172,7 @@ window.PLNT_OFFLINE=true;
       var a=[],seen=String((ch.outbox[key]||{}).seenAt||"");
       ((ch.inbox[key]||{}).m||[]).forEach(function(m){a.push({me:true,at:String(m.at||""),who:String(m.to||""),text:String(m.text||""),files:Array.isArray(m.files)?m.files:[],state:String(m.at||"")<=seen?"seen":"sent"})});
       ch.out.forEach(function(m){if(m.key===key)a.push({me:true,at:m.at,who:m.to||"",text:m.text,files:m.files||[],state:"queued"})});
-      ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links})});
+      ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links,files:Array.isArray(m.files)?m.files:[]})});
       (ch.ai[key]||[]).forEach(function(m){a.push({me:false,ai:true,at:m.at,who:m.who||"",text:m.text})});
       a.sort(function(x,y){return x.at<y.at?-1:x.at>y.at?1:0});
       return a;

@@ -143,6 +143,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #monScreen img,#monScreen video{max-width:100%;max-height:100%;image-rendering:auto}
 #monScreen audio{width:90%}
 #monScreen iframe{width:100%;height:100%;border:0;background:#fff}
+#monList{align-self:stretch;width:100%;padding:.8em 1em;display:flex;flex-direction:column;gap:.5em;overflow:auto}
+#monList p{text-align:left;white-space:pre-wrap;padding:0 0 .4em;font-size:.62em;color:#f6ecd2}
+#monList p.dim{color:#8fa3b0}
+#monList button{text-align:left;font-size:.62em;line-height:1.6;background:#2a2440;color:#f6ecd2;border:.15em solid #5a4f86;padding:.3em .7em}
+#monList button.on{background:var(--gold);color:var(--ink);border-color:#fff}
 #monScreen p{color:#9bd9ff;font-size:.6em;line-height:1.7;padding:1em;text-align:center;margin:0}
 #monFoot{display:flex;align-items:center;gap:.3em;padding:.3em .2em 0;font-size:.45em;color:#6b6756}
 #monFoot i{width:.9em;height:.9em;background:#2f8a45;border:.15em solid var(--ink)}
@@ -188,7 +193,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div id="monFoot"><i></i><i></i><i></i><span>PLNT-VISION</span></div>
     </div>
     <div id="monStand"></div>
-    <div id="monHint">Esc 닫기 · Enter 새 창으로 열기 · Space 재생/멈춤 · 방향키 움직이기</div>
+    <div id="monHint">↑↓ 고르기 · Enter 열기 · Space 재생/멈춤 · Esc 뒤로</div>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -211,7 +216,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 window.PLNT_OFFLINE=true;
 (function(){
   var REPO="ghkdxodud93-dot/quest-world",API="https://api.github.com/repos/"+REPO,FILE=API+"/contents/quests.json",KEY="plnt-quest-gh1",TKEY="plnt-quest-gh-token";
-  var SEED={"v": "2026-12-04T14:33:22Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 8, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}, {"title": "48번 컷 그림 결정", "todo": "게임에서 미안 감독에게 말로 답하기: 48번 시작 그림 v3로 영상(15크레딧) 만들지, 다시 뽑을지", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "v1 대 v3 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"}]}, {"title": "17초 컷 고르기", "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A·B·C 중 고르기(Kling 15크레딧 승인 포함)"}, {"title": "17초 컷 후보 고르기", "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A(드론 먼지, 추천)·B(주유소)·C(바퀴) 중 무엇으로 갈지", "links": [{"label": "후보 A 드론", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-a-no10-drone-dust-v1.jpg"}, {"label": "후보 B 주유소", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"}, {"label": "후보 C 바퀴", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-c-no45-wheel-dust-v1.jpg"}, {"label": "A·B·C 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"}]}, {"title": "주유소 앞 컷 생성 승인", "todo": "프로젝트 대화에서 승인하기: 후보 B(주유소 앞 지나가기)를 Kling 1080p 4초(15크레딧)로 만들지, 그리고 비는 17초 자리 처리", "links": [{"label": "후보 B 주유소", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"}]}, {"title": "주유소 앞 컷 확인", "todo": "게임에서 미안 감독에게 말로 답하기: 주유소 앞 지나가는 컷이 괜찮은지(콜라 주유소 컷 앞에 넣음)", "links": [{"label": "주유소 앞 컷", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"}]}, {"title": "합본 v27 확인", "todo": "게임에서 미안 감독에게 말로 답하기: 합본 v27(주유소 떠나는 컷 추가, 카세트 컷 뺌)이 괜찮은지", "links": [{"label": "합본 v27", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"}]}], "report": "합본 v27을 만들었어요. 주유소 떠나는 컷을 넣고 카세트 컷을 뺐어요.", "reportAt": "2026-12-04T14:23:50Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T14:15:11.893Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T14:15:11.893Z", "type": "done", "chapter": 8, "title": "주유소 앞 컷 확인"}], "status": "waiting", "threads": [{"name": "sorry", "npc": "미안 감독", "status": "waiting", "activity": "render", "summary": "합본 v27 완성: 주유소 떠나는 컷을 주유소 컷들 뒤(0:47)에 넣고 17초 카세트 컷을 뺐다. 후렴 전환 타이밍은 v26 그대로. 사용자 확인 대기.", "updatedAt": "2026-12-04T14:23:50Z", "links": [{"label": "합본 v27", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"}]}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 1, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T13:18:26.547Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T13:18:26.547Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 4, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 확인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기", "links": [{"label": "캐릭터 시트 v2", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_120236_468a5544-6e42-4e14-a9df-90109ac9f9b7.png"}]}, {"title": "셀피 영상 크레딧 승인", "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"}, {"title": "셀피 영상 확인", "todo": "ONDAB 셀피 영상을 보고 마음에 드는지, 고칠 곳이 있는지 알려 주기", "links": [{"label": "셀피 영상 480p 5초", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_141048_edab81d3-d61c-4c63-90d6-1b94829dd4a5.mp4"}]}, {"title": "셀피 영상 확인", "todo": "수정된 ONDAB 셀피 영상을 보고 괜찮은지 알려 주기", "links": [{"label": "수정 셀피 영상", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_142522_a2d41ca4-62ff-41a7-ad35-bd9d0eafef7e.mp4"}]}], "report": "수정 셀피 영상이 나와 plnt의 확인을 기다리는 중.", "reportAt": "2026-12-04T14:33:22Z", "checkedAt": "2026-12-04T13:18:17.300Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T13:18:17.300Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 확인"}], "status": "waiting", "threads": [{"name": "ONDAB", "status": "waiting", "summary": "AI티를 줄인 수정 셀피 영상이 나와 확인을 기다리는 중.", "activity": "draw", "updatedAt": "2026-12-04T14:33:22Z"}, {"name": "퀘스트", "status": "idle", "summary": "게임 연동과 게임 창구, 브리핑을 맡고 있다. 지금은 쉬는 중.", "activity": "laptop", "updatedAt": "2026-12-04T12:25:44Z"}], "gameEventsSeenAt": "2026-12-04T13:18:17.300Z"}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}, "ms-contents": {"slot": 4, "name": "MS콘텐츠", "town": "영상 공방 마을", "npc": "편집 요정", "theme": "film", "intro": "쇼츠를 척척 만드는 공방이야. 확인할 게 생기면 알려 줄게.", "current": 1, "chapters": [{"title": "내레이션 영상 확인", "todo": "게임에서 편집 요정에게 말로 답하기: 내레이션을 입힌 스페셜 영상 5편(02~06)을 보고 고칠 점이 있는지", "links": []}], "status": "waiting", "report": "내레이션 영상 5편(02~06)은 허락을 받아 시즌3 폴더 교체까지 끝남. 영상을 본 뒤 고칠 점을 기다리는 중.", "reportAt": "2026-12-04T13:52:53Z", "threads": [{"name": "내레이션", "npc": "목소리 담당", "status": "waiting", "activity": "music", "summary": "7번 목소리로 스페셜 영상 5편에 중국어 내레이션을 입히고 시즌3 폴더 교체까지 마침. 고칠 점을 기다림.", "updatedAt": "2026-12-04T13:52:53Z", "links": []}, {"name": "SNS", "npc": "게시 담당", "status": "idle", "activity": "write", "summary": "더우인·샤오홍슈·视频号 게시와 주간 게시표 관리. 검토 대기 상태.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "숏폼", "npc": "편집 담당", "status": "idle", "activity": "edit", "summary": "시즌3 쇼츠 제작 마침. 시즌4는 시작 신호를 기다림.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "캠프", "npc": "캠프 담당", "status": "idle", "activity": "render", "summary": "겨울캠프 홍보영상 제작을 마침.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}], "checkedAt": "2026-12-04T14:15:37.381Z", "gameEvents": [{"at": "2026-12-04T13:36:55.259Z", "type": "done", "chapter": 1, "title": "내레이션 교체 허락"}, {"at": "2026-12-04T14:15:37.381Z", "type": "done", "chapter": 1, "title": "내레이션 영상 확인"}]}, "ootd": {"slot": 5, "name": "OOTD", "town": "옷장 마을", "npc": "코디 요정", "theme": "forest", "intro": "옷장과 매일 코디를 돌보는 마을이야. 확인할 게 생기면 알려 줄게.", "current": 0, "chapters": [], "status": "idle", "report": "옷장 v2(캐릭터에 드래그로 옷 입히기)와 매일 아침 남·여 OOTD 카드를 운영 중. 지금 사용자가 할 일은 없음.", "reportAt": "2026-12-04T13:37:40Z", "threads": [{"name": "옷장", "npc": "옷장 담당", "status": "idle", "activity": "draw", "summary": "옷 스티커 제작과 옷장 앱, 매일 아침 남·여 OOTD 카드(치비 포함)를 맡음. 새 옷 등록 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": []}, {"name": "브랜딩", "npc": "브랜드 담당", "status": "idle", "activity": "write", "summary": "브랜드북, 신발, 가구, 인테리어 등 plnt 개인 브랜딩 전반 정리. 새 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": [{"label": "브랜드북", "url": "https://claude.ai/artifact/MAr56cWa3rrJtNj2JKQE1b"}]}]}}},st=null,subs=[],busy=false,token="";
+  var SEED={"v": "2026-12-05T04:05:51.230Z", "q": {"sorry-mv": {"slot": 0, "name": "ashh - sorry MV", "town": "쏘리 스튜디오 마을", "npc": "미안 감독", "intro": "어서 와! sorry 뮤직비디오를 같이 완성하자.", "current": 9, "chapters": [{"title": "합본 v24 확인", "todo": "MV 프로젝트 sorry 스레드의 합본 v24(자막, 소리, 미러 컷)를 보고 확인하기"}, {"title": "새 시나리오 승인", "todo": "sorry 스레드의 야자수 이후 4막 시나리오를 보고 승인하거나 수정 요청하기"}, {"title": "보관 폴더 삭제 결정", "todo": "99_보관_안쓰는것(7GB)을 지울지 정하기"}, {"title": "48번 컷 그림 결정", "todo": "게임에서 미안 감독에게 말로 답하기: 48번 시작 그림 v3로 영상(15크레딧) 만들지, 다시 뽑을지", "links": [{"label": "48번 v3", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_121749_bdae7fc3-6e0a-40d2-8327-305c4a50cd9f.png"}, {"label": "v1 대 v3 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut48-compare-v1-vs-v3.jpg"}]}, {"title": "17초 컷 고르기", "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A·B·C 중 고르기(Kling 15크레딧 승인 포함)"}, {"title": "17초 컷 후보 고르기", "todo": "게임에서 미안 감독에게 말로 답하기: 17초 자리 후보 A(드론 먼지, 추천)·B(주유소)·C(바퀴) 중 무엇으로 갈지", "links": [{"label": "후보 A 드론", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-a-no10-drone-dust-v1.jpg"}, {"label": "후보 B 주유소", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"}, {"label": "후보 C 바퀴", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-c-no45-wheel-dust-v1.jpg"}, {"label": "A·B·C 비교", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/candidates-abc-v1.jpg"}]}, {"title": "주유소 앞 컷 생성 승인", "todo": "프로젝트 대화에서 승인하기: 후보 B(주유소 앞 지나가기)를 Kling 1080p 4초(15크레딧)로 만들지, 그리고 비는 17초 자리 처리", "links": [{"label": "후보 B 주유소", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/cut17-alt/cut17-alt-b-no36-gas-station-v1.jpg"}]}, {"title": "주유소 앞 컷 확인", "todo": "게임에서 미안 감독에게 말로 답하기: 주유소 앞 지나가는 컷이 괜찮은지(콜라 주유소 컷 앞에 넣음)", "links": [{"label": "주유소 앞 컷", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_140031_65e87b78-2f76-43ab-a54b-399418388361.mp4"}]}, {"title": "합본 v27 확인", "todo": "게임에서 미안 감독에게 말로 답하기: 합본 v27(주유소 떠나는 컷 추가, 카세트 컷 뺌)이 괜찮은지", "links": [{"label": "합본 v27", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"}]}], "report": "합본 v27을 만들었어요. 주유소 떠나는 컷을 넣고 카세트 컷을 뺐어요.", "reportAt": "2026-12-04T14:23:50Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-05T04:05:15.834Z", "gameEvents": [{"at": "2026-12-04T07:14:35.812Z", "type": "done", "chapter": 1, "title": "합본 v24 확인"}, {"at": "2026-12-04T07:14:47.964Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T07:14:55.971Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T08:47:45.625Z", "type": "undo", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T10:16:28.286Z", "type": "undo", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:31.817Z", "type": "done", "chapter": 2, "title": "새 시나리오 승인"}, {"at": "2026-12-04T10:16:38.231Z", "type": "done", "chapter": 3, "title": "보관 폴더 삭제 결정"}, {"at": "2026-12-04T14:15:11.893Z", "type": "done", "chapter": 8, "title": "주유소 앞 컷 확인"}, {"at": "2026-12-05T04:05:15.834Z", "type": "done", "chapter": 9, "title": "합본 v27 확인"}], "status": "waiting", "threads": [{"name": "sorry", "npc": "미안 감독", "status": "waiting", "activity": "render", "summary": "합본 v27 완성: 주유소 떠나는 컷을 주유소 컷들 뒤(0:47)에 넣고 17초 카세트 컷을 뺐다. 후렴 전환 타이밍은 v26 그대로. 사용자 확인 대기.", "updatedAt": "2026-12-04T14:23:50Z", "links": [{"label": "합본 v27", "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world-data/main/files/sorry-mv/full-cut-v27-preview-720p.mp4"}]}]}, "xiayu-mv": {"slot": 1, "name": "ashh - 下雨 MV", "town": "비 내리는 마을", "npc": "우비 소녀 위", "intro": "비 오는 날에 잘 왔어. 下雨 뮤직비디오를 시작해 볼까?", "current": 1, "chapters": [{"title": "미국 버전 v3 확인", "todo": "下雨 스레드의 미국 여행 버전 v3(자막 연노랑, 영어 번역 포함)를 보고 확인하기"}], "report": "미국 여행 버전 v3 완성, 확인 대기.", "reportAt": "2026-12-04T06:54:45Z", "gameEventsSeenAt": "2026-12-04T06:54:45Z", "checkedAt": "2026-12-04T13:18:26.547Z", "gameEvents": [{"at": "2026-12-04T07:14:19.534Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T07:34:27.831Z", "type": "undo", "chapter": 1, "title": "미국 버전 v3 확인"}, {"at": "2026-12-04T13:18:26.547Z", "type": "done", "chapter": 1, "title": "미국 버전 v3 확인"}]}, "beatstars": {"slot": 2, "name": "BEATSTARS", "town": "비트 시티", "npc": "DJ 스타", "intro": "요, PLNT! 새 비트를 세상에 내보낼 시간이야.", "current": 5, "chapters": [{"title": "최종 데이터 전달", "todo": "Luv Song 2를 직접 믹스·마스터해서 최종 데이터를 BEATSTARS 프로젝트에 전달하기"}, {"title": "캐릭터 시트 확인", "todo": "BEATSTARS 프로젝트 ONDAB 스레드의 캐릭터 시트 v2를 보고 확정할지 다시 뽑을지 답하기", "links": [{"label": "캐릭터 시트 v2", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_120236_468a5544-6e42-4e14-a9df-90109ac9f9b7.png"}]}, {"title": "셀피 영상 크레딧 승인", "todo": "게임에서 ONDAB 인물에게 말로 답하기: 안1로 생성할지"}, {"title": "셀피 영상 확인", "todo": "ONDAB 셀피 영상을 보고 마음에 드는지, 고칠 곳이 있는지 알려 주기", "links": [{"label": "셀피 영상 480p 5초", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_141048_edab81d3-d61c-4c63-90d6-1b94829dd4a5.mp4"}]}, {"title": "셀피 영상 확인", "todo": "수정된 ONDAB 셀피 영상을 보고 괜찮은지 알려 주기", "links": [{"label": "수정 셀피 영상", "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LOhowwUi5ax8aXD0EDca0SAOWL/hf_20261204_142522_a2d41ca4-62ff-41a7-ad35-bd9d0eafef7e.mp4"}]}], "report": "수정 셀피 영상이 나와 plnt의 확인을 기다리는 중.", "reportAt": "2026-12-04T14:33:22Z", "checkedAt": "2026-12-05T04:05:50.361Z", "gameEvents": [{"at": "2026-12-04T07:15:15.268Z", "type": "done", "chapter": 1, "title": "최종 데이터 전달"}, {"at": "2026-12-04T07:15:36.577Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T07:34:00.126Z", "type": "undo", "chapter": 2, "title": "캐릭터 시트 승인"}, {"at": "2026-12-04T13:18:17.300Z", "type": "done", "chapter": 2, "title": "캐릭터 시트 확인"}, {"at": "2026-12-05T04:05:50.361Z", "type": "done", "chapter": 5, "title": "셀피 영상 확인"}], "status": "waiting", "threads": [{"name": "ONDAB", "status": "waiting", "summary": "AI티를 줄인 수정 셀피 영상이 나와 확인을 기다리는 중.", "activity": "draw", "updatedAt": "2026-12-04T14:33:22Z"}, {"name": "퀘스트", "status": "idle", "summary": "게임 연동과 게임 창구, 브리핑을 맡고 있다. 지금은 쉬는 중.", "activity": "laptop", "updatedAt": "2026-12-04T12:25:44Z"}], "gameEventsSeenAt": "2026-12-04T13:18:17.300Z"}, "suno": {"slot": 3, "name": "SUNO", "town": "수노 숲", "npc": "로봇 수노리", "intro": "삐빅. 숲에서 새 노래를 만들어 보자.", "current": 2, "chapters": [{"title": "가사 확인", "todo": "SUNO 프로젝트에서 새 여자 발라드 '몸살' 가사를 읽고 승인하기"}, {"title": "버전 고르기", "todo": "SUNO 프로젝트에 올라온 '몸살' 버전 1, 2를 듣고 마음에 드는 하나를 골라 알려 주기"}], "report": "'몸살' 두 버전이 Suno에서 완성됨. 들어 보고 하나 고르면 다음 단계로 진행.", "reportAt": "2026-12-04T06:55:46Z", "gameEventsSeenAt": "2026-12-04T06:55:46Z", "checkedAt": "2026-12-04T07:12:05.501Z", "gameEvents": [{"at": "2026-12-04T07:12:05.501Z", "type": "done", "chapter": 2, "title": "버전 고르기"}]}, "ms-contents": {"slot": 4, "name": "MS콘텐츠", "town": "영상 공방 마을", "npc": "편집 요정", "theme": "film", "intro": "쇼츠를 척척 만드는 공방이야. 확인할 게 생기면 알려 줄게.", "current": 1, "chapters": [{"title": "내레이션 영상 확인", "todo": "게임에서 편집 요정에게 말로 답하기: 내레이션을 입힌 스페셜 영상 5편(02~06)을 보고 고칠 점이 있는지", "links": []}], "status": "waiting", "report": "내레이션 영상 5편(02~06)은 허락을 받아 시즌3 폴더 교체까지 끝남. 영상을 본 뒤 고칠 점을 기다리는 중.", "reportAt": "2026-12-04T13:52:53Z", "threads": [{"name": "내레이션", "npc": "목소리 담당", "status": "waiting", "activity": "music", "summary": "7번 목소리로 스페셜 영상 5편에 중국어 내레이션을 입히고 시즌3 폴더 교체까지 마침. 고칠 점을 기다림.", "updatedAt": "2026-12-04T13:52:53Z", "links": []}, {"name": "SNS", "npc": "게시 담당", "status": "idle", "activity": "write", "summary": "더우인·샤오홍슈·视频号 게시와 주간 게시표 관리. 검토 대기 상태.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "숏폼", "npc": "편집 담당", "status": "idle", "activity": "edit", "summary": "시즌3 쇼츠 제작 마침. 시즌4는 시작 신호를 기다림.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}, {"name": "캠프", "npc": "캠프 담당", "status": "idle", "activity": "render", "summary": "겨울캠프 홍보영상 제작을 마침.", "updatedAt": "2026-12-04T13:35:08Z", "links": []}], "checkedAt": "2026-12-04T14:15:37.381Z", "gameEvents": [{"at": "2026-12-04T13:36:55.259Z", "type": "done", "chapter": 1, "title": "내레이션 교체 허락"}, {"at": "2026-12-04T14:15:37.381Z", "type": "done", "chapter": 1, "title": "내레이션 영상 확인"}]}, "ootd": {"slot": 5, "name": "OOTD", "town": "옷장 마을", "npc": "코디 요정", "theme": "forest", "intro": "옷장과 매일 코디를 돌보는 마을이야. 확인할 게 생기면 알려 줄게.", "current": 0, "chapters": [], "status": "idle", "report": "옷장 v2(캐릭터에 드래그로 옷 입히기)와 매일 아침 남·여 OOTD 카드를 운영 중. 지금 사용자가 할 일은 없음.", "reportAt": "2026-12-04T13:37:40Z", "threads": [{"name": "옷장", "npc": "옷장 담당", "status": "idle", "activity": "draw", "summary": "옷 스티커 제작과 옷장 앱, 매일 아침 남·여 OOTD 카드(치비 포함)를 맡음. 새 옷 등록 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": []}, {"name": "브랜딩", "npc": "브랜드 담당", "status": "idle", "activity": "write", "summary": "브랜드북, 신발, 가구, 인테리어 등 plnt 개인 브랜딩 전반 정리. 새 요청을 기다림.", "updatedAt": "2026-12-04T13:37:40Z", "links": [{"label": "브랜드북", "url": "https://claude.ai/artifact/MAr56cWa3rrJtNj2JKQE1b"}]}]}}},st=null,subs=[],busy=false,token="";
   try{token=localStorage.getItem(TKEY)||""}catch(e){}
   try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.q&&raw.v)st=raw}catch(e){}
   if(!st)st={v:SEED.v,q:SEED.q,queue:[]};
@@ -224,7 +229,13 @@ window.PLNT_OFFLINE=true;
   function applyQueue(q,queue){
     var out=clone(q);
     queue.forEach(function(ev){
-      var d=out[ev.id];if(!d||!d.chapters||d.chapters.length!==ev.n)return;
+      var d=out[ev.id];if(!d)return;
+      if(ev.type==="thread_done"){
+        /* the player ticked off one thread's item: its mark is cleared and the project is told */
+        (d.threads||[]).forEach(function(t){if(t&&t.name===ev.thread&&t.status==="waiting")t.status="idle"});
+        var tg=(d.gameEvents||[]).filter(function(g){return g.at!==ev.at}).slice(-9);tg.push({at:ev.at,type:"thread_done",thread:ev.thread});d.gameEvents=tg;return;
+      }
+      if(!d.chapters||d.chapters.length!==ev.n)return;
       d.current=ev.type==="done"?Math.max(d.current||0,ev.to):ev.to;d.checkedAt=ev.at;
       var ge=(d.gameEvents||[]).filter(function(g){return g.at!==ev.at}).slice(-9);ge.push({at:ev.at,type:ev.type,chapter:ev.chapter,title:ev.title});d.gameEvents=ge;
     });
@@ -248,7 +259,7 @@ window.PLNT_OFFLINE=true;
       var merged=applyQueue(d.q,sent);
       if(!token){st.q=merged;save();emit();if(announce)say("GitHub 연결이 필요해요. 메뉴의 GitHub 연결에서 한 번만 연결해 주세요. (대기 "+sent.length+"건)");return}
       var body={v:new Date().toISOString(),q:merged};
-      return fetch(FILE,{method:"PUT",headers:hdr(token),body:JSON.stringify({message:"Game check: "+sent.map(function(e){return e.id+" ch"+e.chapter+" "+e.type}).join(", "),content:b64e(JSON.stringify(body,null,1)+"\n"),sha:srv.sha,branch:"main"})}).then(function(r){
+      return fetch(FILE,{method:"PUT",headers:hdr(token),body:JSON.stringify({message:"Game check: "+sent.map(function(e){return e.type==="thread_done"?e.id+" thread done":e.id+" ch"+e.chapter+" "+e.type}).join(", "),content:b64e(JSON.stringify(body,null,1)+"\n"),sha:srv.sha,branch:"main"})}).then(function(r){
         if(r.status===401||r.status===403)throw{auth:true};
         if(r.status===409||r.status===422)throw{conflict:true};
         if(!r.ok)throw{};
@@ -262,6 +273,11 @@ window.PLNT_OFFLINE=true;
       else if(announce)say("지금은 전달하지 못했어요. 연결되면 다시 보내요. (대기 "+st.queue.length+"건)");
     });
   }
+  window.PLNT_THREAD_DONE=function(id,name){
+    if(!st.q[id])return;
+    var ev={at:new Date().toISOString(),id:id,type:"thread_done",thread:String(name)};
+    st.queue.push(ev);st.q=applyQueue(st.q,[ev]);save();setTimeout(emit,0);setTimeout(function(){sync(true)},50);
+  };
   var db={
     doc:function(path){var p=path.split("/"),isQ=p[0]==="quests",id=p[1];return{
       get:function(){var v=isQ?st.q[id]:null;return Promise.resolve({id:id,exists:!!v,data:function(){return v||undefined}})},
@@ -370,7 +386,7 @@ window.PLNT_OFFLINE=true;
       var a=[],seen=String((ch.outbox[key]||{}).seenAt||"");
       ((ch.inbox[key]||{}).m||[]).forEach(function(m){a.push({me:true,at:String(m.at||""),who:String(m.to||""),text:String(m.text||""),files:Array.isArray(m.files)?m.files:[],state:String(m.at||"")<=seen?"seen":"sent"})});
       ch.out.forEach(function(m){if(m.key===key)a.push({me:true,at:m.at,who:m.to||"",text:m.text,files:m.files||[],state:"queued"})});
-      ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links})});
+      ((ch.outbox[key]||{}).m||[]).forEach(function(m){if(m&&typeof m==="object")a.push({me:false,at:String(m.at||""),who:m.from==="coordinator"?"":String(m.from||""),text:String(m.text||"").slice(0,2000),links:m.links,files:Array.isArray(m.files)?m.files:[]})});
       (ch.ai[key]||[]).forEach(function(m){a.push({me:false,ai:true,at:m.at,who:m.who||"",text:m.text})});
       a.sort(function(x,y){return x.at<y.at?-1:x.at>y.at?1:0});
       return a;
@@ -629,7 +645,7 @@ var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="�
 function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
 /* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
 function tag(key,lx,ly,text){
-  if(dlgOpen||menuOpen||trans||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
+  if(dlgOpen||menuOpen||trans||bt||!monEl.hidden||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
   tagSeen[key]=1;var e=tagEls[key],tx=text||loadText;
   if(!e){e=document.createElement("div");e.className=text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
   var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
@@ -940,6 +956,7 @@ function frame(time){
   camGX=camX;camGY=camY;
   if(autoGoal&&(!reduce?((time/200)|0)%2===0:true)){var gx=autoGoal.x*T-camX,gy=autoGoal.y*T-camY;R(gx+1,gy+1,4,2,"#ffffff");R(gx+1,gy+1,2,4,"#ffffff");R(gx+11,gy+1,4,2,"#ffffff");R(gx+13,gy+1,2,4,"#ffffff");R(gx+1,gy+13,4,2,"#ffffff");R(gx+1,gy+11,2,4,"#ffffff");R(gx+11,gy+13,4,2,"#ffffff");R(gx+13,gy+11,2,4,"#ffffff")}
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
+  drawBattle(time);
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
   drawMini(time);
   endTags();quantize();
@@ -947,8 +964,23 @@ function frame(time){
 }
 var last=0;
 function go(fn){if(trans)return;trans={p:0,phase:0,fn:fn};sfx.door()}
+var bt=null;
+function battle(fn){
+  if(bt)return;
+  if(reduce){fn();return}
+  bt={t0:performance.now(),fn:fn,done:false};held=null;
+  [392,523,392,523,659,784,1047].forEach(function(f,i){note(f,i*.08,.07,.04)});
+}
+function drawBattle(time){
+  if(!bt)return;
+  var t=time-bt.t0,i;
+  if(t<640){if(((t/80)|0)%2===0){ctx.globalAlpha=.85;R(0,0,VW,VH,((t/160)|0)%2?"#0f1020":"#ffffff");ctx.globalAlpha=1}}
+  else if(t<1150){var p=(t-640)/510,rows=10,h=Math.ceil(VH/rows);for(i=0;i<rows;i++){var w=Math.ceil(VW*p);if(i%2)R(0,i*h,w,h,"#0f1020");else R(VW-w,i*h,w,h,"#0f1020")}}
+  else{R(0,0,VW,VH,"#0f1020");if(!bt.done){bt.done=true;var f=bt.fn;setTimeout(function(){f();bt=null},60)}}
+}
 function update(time){
   var dt=Math.min(50,time-last);last=time;
+  if(bt)return;
   if(trans){
     trans.p+=dt/(reduce?1:170);
     if(trans.p>=1){if(trans.phase===0){trans.fn();trans.phase=1;trans.p=0}else trans=null}
@@ -998,6 +1030,7 @@ var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up
 function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
 function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
 function press(k){
+  if(bt)return true;
   if(mode==="edit"||mode==="talk")return true;
   if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
   if(dlgOpen){
@@ -1189,15 +1222,39 @@ function showThread(w){
   dName.textContent=th.npc||th.name;
   dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
   var tn=q?unread(q,th.name):0;
-  say((tn?"답장을 "+tn+"개 남겼어. 말 걸기로 읽어 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
+  say((tn?"새 결과가 있어. 결과 확인으로 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
   if(q&&q.id==="ootd"&&th.name==="옷장"&&CHAT)[["남자","남자 OOTD 보기"],["여자","여자 OOTD 보기"]].forEach(function(o){btn(o[1],function(){
     var list=CHAT.media("ootd").filter(function(x){return x.label.indexOf(o[0])>=0}),it=list[list.length-1];
     if(!it){banner("올라온 "+o[0]+" OOTD 카드가 아직 없어요.");return}
     CHAT.fileUrl(it.path).then(function(url){openMon(url,it.label,"img","")},function(){banner("파일을 불러오지 못했어요.")});
   })});
-  if(q&&CHAT)btn(tn?"답장 보기":"말 걸기",function(){openTalk(q,th.name,th.npc||th.name)});
-  linkBtns(th.links);btn("닫기",closeDlg);markBtn();
+  /* The people inside do not chat. They only ask: is it done, not yet, or do you want to look at the result. */
+  if(th.status==="waiting"&&q&&window.PLNT_THREAD_DONE){
+    btn("완료했어요",function(){sfx.clear();party();window.PLNT_THREAD_DONE(q.id,th.name);th.status="idle";if(q)markThreadRead(q,th.name);closeDlg();banner("「"+th.name+"」 확인을 프로젝트에 전달할게요.")});
+    btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  }
+  btn("결과 확인",function(){closeDlg();battle(function(){showResults(q,th)})});
+  if(th.status!=="waiting")btn("닫기",closeDlg);
+  markBtn();
 }
+function markThreadRead(q,name){if(!CHAT)return;var last="";chatOf(q,name).forEach(function(m){if(!m.me&&m.at>last)last=m.at});if(last)CHAT.markRead(q.id,name,last)}
+/* Everything one thread has to show: its links, and the files and addresses in its latest answer. */
+function showResults(q,th){
+  var items=[],text=th.summary||"",seen={};
+  function add(label,kind,src,path){var k=src||path;if(!k||seen[k])return;seen[k]=1;items.push({label:label,kind:kind,src:src,path:path})}
+  if(q&&CHAT){
+    var log=chatOf(q,th.name).filter(function(m){return!m.me&&!m.ai}),m=log[log.length-1];
+    if(m){
+      text=m.text.replace(/\[\[show:[^\]]+\]\]/g,"").replace(/https:\/\/[^\s"'<>)\]]+/g,function(u){u=u.replace(/[.,!?。]+$/,"");add(kindOf(u)==="img"?"그림":kindOf(u)==="video"?"영상":kindOf(u)==="audio"?"소리":"링크",kindOf(u),u,"");return""}).trim()||text;
+      (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))add(String(f.name||fp.split("/").pop()),kindOf(fp)==="page"?"file":kindOf(fp),"",fp)});
+      cleanLinks(m.links,6).forEach(function(l){add(l.label,kindOf(l.url),l.url,"")});
+    }
+    markThreadRead(q,th.name);
+  }
+  cleanLinks(th.links,6).forEach(function(l){add(l.label,kindOf(l.url),l.url,"")});
+  openList((th.npc||th.name)+" · "+th.name+" 결과",text||"아직 전할 내용이 없어요.",items);
+}
+
 function showQuest(t,justCleared){
   var q=bySlot[t.slot];
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
@@ -1353,7 +1410,28 @@ function openMon(src,title,kind,outUrl){
   }
   monScreen.appendChild(m);monEl.hidden=false;sfx.talk();
 }
-function closeMon(){if(monEl.hidden)return false;monEl.hidden=true;monScreen.textContent="";sfx.cancel();return true}
+var monList=null,monView="";
+function openList(title,text,items){monList={title:title,text:text,items:items,idx:0};drawList();monEl.hidden=false}
+function drawList(){
+  monView="list";monUrl="";document.getElementById("monOut").hidden=true;monTitle.textContent=monList.title;monScreen.textContent="";
+  var box=document.createElement("div");box.id="monList";box.appendChild(el("p",null,monList.text));
+  if(!monList.items.length)box.appendChild(el("p","dim","볼 수 있는 결과 파일이나 링크가 아직 없어요."));
+  monList.items.forEach(function(it,i){
+    var b=el("button",i===monList.idx?"on":"",(it.kind==="img"?"▣ 그림: ":it.kind==="video"?"▶ 영상: ":it.kind==="audio"?"♪ 소리: ":"▣ ")+it.label);b.type="button";b.tabIndex=-1;
+    b.addEventListener("click",function(){monList.idx=i;openItem()});box.appendChild(b);
+  });
+  monScreen.appendChild(box);
+}
+function openItem(){
+  var it=monList&&monList.items[monList.idx];if(!it)return;
+  if(it.path){monScreen.textContent="";monScreen.appendChild(el("p",null,"불러오는 중…"));monView="item";
+    CHAT.fileUrl(it.path).then(function(url){if(monEl.hidden)return;if(it.kind==="file"){var a=document.createElement("a");a.href=url;a.download=it.label;document.body.appendChild(a);a.click();a.remove();drawList()}else{openMon(url,it.label,it.kind,"");monView="item"}},function(){drawList();banner("파일을 불러오지 못했어요.")});
+  }else{openMon(it.src,it.label,it.kind,it.src);monView="item"}
+}
+function closeMon(){
+  if(monEl.hidden)return false;
+  if(monList&&monView==="item"){sfx.cancel();drawList();return true}
+  monEl.hidden=true;monScreen.textContent="";monList=null;monView="";sfx.cancel();return true}
 document.getElementById("monX").addEventListener("click",closeMon);
 document.getElementById("monOut").addEventListener("click",function(){if(monUrl)openLink(monUrl)});
 monEl.addEventListener("click",function(e){if(e.target===monEl)closeMon()});
@@ -1363,6 +1441,12 @@ window.addEventListener("keydown",function(e){
   e.preventDefault();e.stopImmediatePropagation();
   var k=e.key,av=monScreen.querySelector("video,audio");
   if(k==="Escape"||k==="x"||k==="X"||k==="Backspace")closeMon();
+  else if(monList&&monView==="list"){
+    var n=monList.items.length;
+    if(k==="ArrowUp"||k==="ArrowLeft"){if(n){monList.idx=(monList.idx+n-1)%n;sfx.move();drawList()}}
+    else if(k==="ArrowDown"||k==="ArrowRight"){if(n){monList.idx=(monList.idx+1)%n;sfx.move();drawList()}}
+    else if(k==="Enter"||k===" "||k==="z"||k==="Z"){if(n){sfx.talk();openItem()}}
+  }
   else if(k==="Enter"){if(monUrl)openLink(monUrl)}
   else if(k===" "){if(av){if(av.paused)av.play();else av.pause()}}
   else if(k==="ArrowLeft"||k==="ArrowRight"){if(av)av.currentTime=Math.max(0,av.currentTime+(k==="ArrowLeft"?-5:5));else monScreen.scrollLeft+=k==="ArrowLeft"?-80:80}

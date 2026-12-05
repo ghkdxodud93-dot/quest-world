@@ -138,6 +138,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #monScreen img,#monScreen video{max-width:100%;max-height:100%;image-rendering:auto}
 #monScreen audio{width:90%}
 #monScreen iframe{width:100%;height:100%;border:0;background:#fff}
+#monList{align-self:stretch;width:100%;padding:.8em 1em;display:flex;flex-direction:column;gap:.5em;overflow:auto}
+#monList p{text-align:left;white-space:pre-wrap;padding:0 0 .4em;font-size:.62em;color:#f6ecd2}
+#monList p.dim{color:#8fa3b0}
+#monList button{text-align:left;font-size:.62em;line-height:1.6;background:#2a2440;color:#f6ecd2;border:.15em solid #5a4f86;padding:.3em .7em}
+#monList button.on{background:var(--gold);color:var(--ink);border-color:#fff}
 #monScreen p{color:#9bd9ff;font-size:.6em;line-height:1.7;padding:1em;text-align:center;margin:0}
 #monFoot{display:flex;align-items:center;gap:.3em;padding:.3em .2em 0;font-size:.45em;color:#6b6756}
 #monFoot i{width:.9em;height:.9em;background:#2f8a45;border:.15em solid var(--ink)}
@@ -183,7 +188,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div id="monFoot"><i></i><i></i><i></i><span>PLNT-VISION</span></div>
     </div>
     <div id="monStand"></div>
-    <div id="monHint">Esc 닫기 · Enter 새 창으로 열기 · Space 재생/멈춤 · 방향키 움직이기</div>
+    <div id="monHint">↑↓ 고르기 · Enter 열기 · Space 재생/멈춤 · Esc 뒤로</div>
   </section>
 
   <div id="dlg" class="box" role="dialog" aria-live="polite" hidden>
@@ -383,7 +388,7 @@ var SC=3,tagsEl=document.getElementById("tags"),tagEls={},tagSeen={},loadText="�
 function working(q){return!!q&&q.current>=q.chapters.length&&(q.status==="working"||q.threads.some(function(t){return t.status==="working"}))}
 /* "Loading" labels float over whoever is busy; they are plain text so the Korean stays sharp. */
 function tag(key,lx,ly,text){
-  if(dlgOpen||menuOpen||trans||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
+  if(dlgOpen||menuOpen||trans||bt||!monEl.hidden||lx<-10||lx>VW+10||ly<8||ly>VH+4)return;
   tagSeen[key]=1;var e=tagEls[key],tx=text||loadText;
   if(!e){e=document.createElement("div");e.className=text?"tag new":"tag";tagsEl.appendChild(e);tagEls[key]=e}
   var l=Math.round(lx*SC)+"px",t=Math.round(ly*SC)+"px";
@@ -694,6 +699,7 @@ function frame(time){
   camGX=camX;camGY=camY;
   if(autoGoal&&(!reduce?((time/200)|0)%2===0:true)){var gx=autoGoal.x*T-camX,gy=autoGoal.y*T-camY;R(gx+1,gy+1,4,2,"#ffffff");R(gx+1,gy+1,2,4,"#ffffff");R(gx+11,gy+1,4,2,"#ffffff");R(gx+13,gy+1,2,4,"#ffffff");R(gx+1,gy+13,4,2,"#ffffff");R(gx+1,gy+11,2,4,"#ffffff");R(gx+11,gy+13,4,2,"#ffffff");R(gx+13,gy+11,2,4,"#ffffff")}
   for(i=confetti.length-1;i>=0;i--){var c=confetti[i];c.x+=c.vx;c.y+=c.vy;c.vy+=.08;c.life--;R(Math.round(c.x),Math.round(c.y),2,2,c.c);if(c.life<=0)confetti.splice(i,1)}
+  drawBattle(time);
   if(trans){var a=trans.phase===0?trans.p:1-trans.p;a=Math.ceil(Math.max(0,Math.min(1,a))*3)/3;if(a>0){ctx.globalAlpha=a;R(0,0,VW,VH,"#0f1020");ctx.globalAlpha=1}}
   drawMini(time);
   endTags();quantize();
@@ -701,8 +707,23 @@ function frame(time){
 }
 var last=0;
 function go(fn){if(trans)return;trans={p:0,phase:0,fn:fn};sfx.door()}
+var bt=null;
+function battle(fn){
+  if(bt)return;
+  if(reduce){fn();return}
+  bt={t0:performance.now(),fn:fn,done:false};held=null;
+  [392,523,392,523,659,784,1047].forEach(function(f,i){note(f,i*.08,.07,.04)});
+}
+function drawBattle(time){
+  if(!bt)return;
+  var t=time-bt.t0,i;
+  if(t<640){if(((t/80)|0)%2===0){ctx.globalAlpha=.85;R(0,0,VW,VH,((t/160)|0)%2?"#0f1020":"#ffffff");ctx.globalAlpha=1}}
+  else if(t<1150){var p=(t-640)/510,rows=10,h=Math.ceil(VH/rows);for(i=0;i<rows;i++){var w=Math.ceil(VW*p);if(i%2)R(0,i*h,w,h,"#0f1020");else R(VW-w,i*h,w,h,"#0f1020")}}
+  else{R(0,0,VW,VH,"#0f1020");if(!bt.done){bt.done=true;var f=bt.fn;setTimeout(function(){f();bt=null},60)}}
+}
 function update(time){
   var dt=Math.min(50,time-last);last=time;
+  if(bt)return;
   if(trans){
     trans.p+=dt/(reduce?1:170);
     if(trans.p>=1){if(trans.phase===0){trans.fn();trans.phase=1;trans.p=0}else trans=null}
@@ -752,6 +773,7 @@ var KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up
 function isOK(k){return k===" "||k==="Enter"||k==="z"||k==="Z"}
 function isNo(k){return k==="Escape"||k==="x"||k==="X"||k==="Backspace"}
 function press(k){
+  if(bt)return true;
   if(mode==="edit"||mode==="talk")return true;
   if(k==="m"||k==="M"){setSound(!soundOn);sfx.talk();return true}
   if(dlgOpen){
@@ -943,15 +965,39 @@ function showThread(w){
   dName.textContent=th.npc||th.name;
   dChap.textContent=th.name+" · "+(th.status==="working"?"로딩중...":th.status==="waiting"?"내 답을 기다리는 중":"쉬는 중");
   var tn=q?unread(q,th.name):0;
-  say((tn?"답장을 "+tn+"개 남겼어. 말 걸기로 읽어 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
+  say((tn?"새 결과가 있어. 결과 확인으로 봐.\n":"")+(th.summary||"아직 전할 소식이 없어."));
   if(q&&q.id==="ootd"&&th.name==="옷장"&&CHAT)[["남자","남자 OOTD 보기"],["여자","여자 OOTD 보기"]].forEach(function(o){btn(o[1],function(){
     var list=CHAT.media("ootd").filter(function(x){return x.label.indexOf(o[0])>=0}),it=list[list.length-1];
     if(!it){banner("올라온 "+o[0]+" OOTD 카드가 아직 없어요.");return}
     CHAT.fileUrl(it.path).then(function(url){openMon(url,it.label,"img","")},function(){banner("파일을 불러오지 못했어요.")});
   })});
-  if(q&&CHAT)btn(tn?"답장 보기":"말 걸기",function(){openTalk(q,th.name,th.npc||th.name)});
-  linkBtns(th.links);btn("닫기",closeDlg);markBtn();
+  /* The people inside do not chat. They only ask: is it done, not yet, or do you want to look at the result. */
+  if(th.status==="waiting"&&q&&window.PLNT_THREAD_DONE){
+    btn("완료했어요",function(){sfx.clear();party();window.PLNT_THREAD_DONE(q.id,th.name);th.status="idle";if(q)markThreadRead(q,th.name);closeDlg();banner("「"+th.name+"」 확인을 프로젝트에 전달할게요.")});
+    btn("아직이에요",function(){sfx.cancel();closeDlg()});
+  }
+  btn("결과 확인",function(){closeDlg();battle(function(){showResults(q,th)})});
+  if(th.status!=="waiting")btn("닫기",closeDlg);
+  markBtn();
 }
+function markThreadRead(q,name){if(!CHAT)return;var last="";chatOf(q,name).forEach(function(m){if(!m.me&&m.at>last)last=m.at});if(last)CHAT.markRead(q.id,name,last)}
+/* Everything one thread has to show: its links, and the files and addresses in its latest answer. */
+function showResults(q,th){
+  var items=[],text=th.summary||"",seen={};
+  function add(label,kind,src,path){var k=src||path;if(!k||seen[k])return;seen[k]=1;items.push({label:label,kind:kind,src:src,path:path})}
+  if(q&&CHAT){
+    var log=chatOf(q,th.name).filter(function(m){return!m.me&&!m.ai}),m=log[log.length-1];
+    if(m){
+      text=m.text.replace(/\[\[show:[^\]]+\]\]/g,"").replace(/https:\/\/[^\s"'<>)\]]+/g,function(u){u=u.replace(/[.,!?。]+$/,"");add(kindOf(u)==="img"?"그림":kindOf(u)==="video"?"영상":kindOf(u)==="audio"?"소리":"링크",kindOf(u),u,"");return""}).trim()||text;
+      (m.files||[]).forEach(function(f){var fp=String(f&&f.path||"");if(okPath(fp))add(String(f.name||fp.split("/").pop()),kindOf(fp)==="page"?"file":kindOf(fp),"",fp)});
+      cleanLinks(m.links,6).forEach(function(l){add(l.label,kindOf(l.url),l.url,"")});
+    }
+    markThreadRead(q,th.name);
+  }
+  cleanLinks(th.links,6).forEach(function(l){add(l.label,kindOf(l.url),l.url,"")});
+  openList((th.npc||th.name)+" · "+th.name+" 결과",text||"아직 전할 내용이 없어요.",items);
+}
+
 function showQuest(t,justCleared){
   var q=bySlot[t.slot];
   dlgOpen=true;held=null;dlg.hidden=false;dBtns.textContent="";btnIdx=0;
@@ -1107,7 +1153,28 @@ function openMon(src,title,kind,outUrl){
   }
   monScreen.appendChild(m);monEl.hidden=false;sfx.talk();
 }
-function closeMon(){if(monEl.hidden)return false;monEl.hidden=true;monScreen.textContent="";sfx.cancel();return true}
+var monList=null,monView="";
+function openList(title,text,items){monList={title:title,text:text,items:items,idx:0};drawList();monEl.hidden=false}
+function drawList(){
+  monView="list";monUrl="";document.getElementById("monOut").hidden=true;monTitle.textContent=monList.title;monScreen.textContent="";
+  var box=document.createElement("div");box.id="monList";box.appendChild(el("p",null,monList.text));
+  if(!monList.items.length)box.appendChild(el("p","dim","볼 수 있는 결과 파일이나 링크가 아직 없어요."));
+  monList.items.forEach(function(it,i){
+    var b=el("button",i===monList.idx?"on":"",(it.kind==="img"?"▣ 그림: ":it.kind==="video"?"▶ 영상: ":it.kind==="audio"?"♪ 소리: ":"▣ ")+it.label);b.type="button";b.tabIndex=-1;
+    b.addEventListener("click",function(){monList.idx=i;openItem()});box.appendChild(b);
+  });
+  monScreen.appendChild(box);
+}
+function openItem(){
+  var it=monList&&monList.items[monList.idx];if(!it)return;
+  if(it.path){monScreen.textContent="";monScreen.appendChild(el("p",null,"불러오는 중…"));monView="item";
+    CHAT.fileUrl(it.path).then(function(url){if(monEl.hidden)return;if(it.kind==="file"){var a=document.createElement("a");a.href=url;a.download=it.label;document.body.appendChild(a);a.click();a.remove();drawList()}else{openMon(url,it.label,it.kind,"");monView="item"}},function(){drawList();banner("파일을 불러오지 못했어요.")});
+  }else{openMon(it.src,it.label,it.kind,it.src);monView="item"}
+}
+function closeMon(){
+  if(monEl.hidden)return false;
+  if(monList&&monView==="item"){sfx.cancel();drawList();return true}
+  monEl.hidden=true;monScreen.textContent="";monList=null;monView="";sfx.cancel();return true}
 document.getElementById("monX").addEventListener("click",closeMon);
 document.getElementById("monOut").addEventListener("click",function(){if(monUrl)openLink(monUrl)});
 monEl.addEventListener("click",function(e){if(e.target===monEl)closeMon()});
@@ -1117,6 +1184,12 @@ window.addEventListener("keydown",function(e){
   e.preventDefault();e.stopImmediatePropagation();
   var k=e.key,av=monScreen.querySelector("video,audio");
   if(k==="Escape"||k==="x"||k==="X"||k==="Backspace")closeMon();
+  else if(monList&&monView==="list"){
+    var n=monList.items.length;
+    if(k==="ArrowUp"||k==="ArrowLeft"){if(n){monList.idx=(monList.idx+n-1)%n;sfx.move();drawList()}}
+    else if(k==="ArrowDown"||k==="ArrowRight"){if(n){monList.idx=(monList.idx+1)%n;sfx.move();drawList()}}
+    else if(k==="Enter"||k===" "||k==="z"||k==="Z"){if(n){sfx.talk();openItem()}}
+  }
   else if(k==="Enter"){if(monUrl)openLink(monUrl)}
   else if(k===" "){if(av){if(av.paused)av.play();else av.pause()}}
   else if(k==="ArrowLeft"||k==="ArrowRight"){if(av)av.currentTime=Math.max(0,av.currentTime+(k==="ArrowLeft"?-5:5));else monScreen.scrollLeft+=k==="ArrowLeft"?-80:80}
