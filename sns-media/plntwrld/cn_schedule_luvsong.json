@@ -1,0 +1,85 @@
+{
+ "timezone": "Asia/Shanghai",
+ "platforms": [
+  "xiaohongshu",
+  "douyin"
+ ],
+ "rules": "no external links in captions; title <=20 chars; cover = first frame default",
+ "posts": [
+  {
+   "n": 1,
+   "at": "2026-12-12 20:00",
+   "file": "10_card_1218_still30.mp4",
+   "title": "12.18 · luv song",
+   "body": "12月18日，新歌《luv song》。\n写给凌晨两点四十四分还没睡的你。\n\nprod. plntwrld",
+   "tags": [
+    "原创音乐",
+    "钢琴",
+    "新歌预告",
+    "深夜",
+    "beat"
+   ],
+   "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/2b8e85fd6ce575bee630185e75a082babd9dce06/sns-media/plntwrld/10_card_1218_still30.mp4"
+  },
+  {
+   "n": 2,
+   "at": "2026-12-13 20:00",
+   "file": "02b_handdrawn_chorus_9x16.mp4",
+   "title": "又在本子上写你的名字",
+   "body": "luv song · 12.18\n\nprod. plntwrld",
+   "tags": [
+    "手绘",
+    "钢琴",
+    "原创音乐",
+    "新歌预告",
+    "lofi"
+   ],
+   "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/2b8e85fd6ce575bee630185e75a082babd9dce06/sns-media/plntwrld/02b_handdrawn_chorus_9x16.mp4"
+  },
+  {
+   "n": 3,
+   "at": "2026-12-15 20:00",
+   "file": "16_jacket_still30.mp4",
+   "title": "还有3天 · luv song",
+   "body": "封面公开。12.18 见。\n\nprod. plntwrld",
+   "tags": [
+    "专辑封面",
+    "原创音乐",
+    "钢琴",
+    "新歌预告",
+    "beat"
+   ],
+   "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/2b8e85fd6ce575bee630185e75a082babd9dce06/sns-media/plntwrld/16_jacket_still30.mp4"
+  },
+  {
+   "n": 4,
+   "at": "2026-12-17 20:00",
+   "file": "17_v8_chorus_9x16.mp4",
+   "title": "明天见 · luv song",
+   "body": "明天，12.18。\n\nprod. plntwrld",
+   "tags": [
+    "原创音乐",
+    "钢琴",
+    "深夜",
+    "新歌预告",
+    "lofi"
+   ],
+   "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/2b8e85fd6ce575bee630185e75a082babd9dce06/sns-media/plntwrld/17_v8_chorus_9x16.mp4"
+  },
+  {
+   "n": 5,
+   "at": "2026-12-18 20:00",
+   "file": "05_main_16x9.mp4",
+   "title": "plntwrld - luv song",
+   "body": "现已发布。凌晨两点四十四分的钢琴情歌。\n97 BPM · A大调 · r&b / hip hop\n伴奏授权请看主页简介。\n\nprod. plntwrld",
+   "tags": [
+    "原创音乐",
+    "钢琴beat",
+    "伴奏",
+    "rnb",
+    "说唱伴奏"
+   ],
+   "url": "https://raw.githubusercontent.com/ghkdxodud93-dot/quest-world/2b8e85fd6ce575bee630185e75a082babd9dce06/sns-media/plntwrld/05_main_16x9.mp4"
+  }
+ ]
+}
